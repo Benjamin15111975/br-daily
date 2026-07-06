@@ -1,10 +1,1278 @@
-<!DOCTYPE html>
-<html lang="en"><head>
+<!DOCTYPE html><script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "The Buckingham Review Designed",
+  "schemaVersion": 1,
+  "description": "The Buckingham Review — Benjamin's controllable personal newspaper. Every desk has two dials: Detail (lines per story, topping out at 'full' — the complete article digest: every fact and stance, no fluff) and Stories (how many ranked stories appear), plus whole-paper dials; settings persist. No lead pullout, no section intros, no images. Stories are inverted-pyramid: sentence 1 stands alone, each further sentence adds the next-most-important fact. Clicking a headline pulls out the full digest with source, date and Read-at-source link. Filters (All/Breaking/Recent/Upcoming); Opinion balanced Left/Centre/Right. File-edition button triggers 'buckingham-designed-refresh'."
+}
+</script>
+<!--
+  THE BUCKINGHAM REVIEW - daily news digest template (FORMAT v3)
+  HANDOFF FILE for Claude Cowork
+
+  WHAT THIS IS
+  A self-contained newspaper layout with reader-controlled scaling.
+  Each desk has two dials: DETAIL (lines per story, 1..N, plus a top
+  "full" notch that shows the complete article digest) and STORIES
+  (how many ranked stories show). A global pair drives the whole paper.
+  Settings persist via localStorage. No images, no lead, no intros.
+
+  HOW TO USE IT (this is the whole job)
+  - Edit ONLY the DIGEST object marked "EDIT BELOW". Replace its content
+    each day. Do NOT change the render code beneath "DO NOT EDIT".
+  - FORMAT v3: no lead object, no dek/body/ss, no image/intro fields.
+
+    edition   { compiledFor, tagline, date, number }
+    sections  [ {
+       label:     "SECTION NAME"
+       items: [ {                        (ORDERED most->least important)
+          headline:  "Clickable headline."
+          sentences: [ "s1", "s2", "s3" ]
+             Inverted pyramid: s1 is a complete standalone summary; each
+             further sentence adds the next-most-important fact. Together
+             one flowing, fluff-free story. 2-3 sentences (up to 5 for
+             major stories). Never pad; never repeat.
+          digest:    "The WHOLE article distilled - every fact, figure,
+             named person and stated opinion/stance, in as few words as
+             possible. No fluff, no cruft, no information loss. Typically
+             4-8 dense sentences. Shown at the dial's 'full' notch and in
+             the click-out panel."
+          source:   "Publication · 2 Jul 2026"
+          url:      "https://..."
+          breaking: true    (optional - red BREAKING tag; also recent)
+          ahead:    true    (optional - olive AHEAD tag; = Upcoming filter)
+          recent:   true    (optional - included in the RECENT filter)
+          lean:     "Centre" (optional pill: Left/Centre/Right)
+       } ]
+    } ]
+
+  The day's single biggest story is NOT pulled out on top - it runs as
+  the FIRST item of its natural desk, flagged breaking:true.
+  Provide up to 10 items per desk (ranked) so the Stories dial has
+  headroom. Counts ("N of M") are computed automatically.
+-->
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>The Buckingham Review</title>
-<style>body{margin:0;background:#f4efe3;color:#1f1b16;font-family:Georgia,serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}h1{font-size:clamp(28px,7vw,52px);margin:0 0 10px}p{color:#6b6353;font-style:italic}</style>
-</head><body>
-<div><h1>The Buckingham Review</h1><p>Publishing pipeline live &mdash; today&rsquo;s edition arrives with the next press run.</p></div>
-</body></html>
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>The Buckingham Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #f4efe3; color: #1f1b16; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  a { color: inherit; }
+  button { font: inherit; line-height: 1; }
+  ::selection { background: #e7d3ce; }
+
+  .wrap { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+  header.mast { text-align: center; padding: 34px 24px 0; }
+  .eyebrow { font-family: Archivo, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: .26em; color: #8a8071; text-transform: uppercase; }
+  h1.title { font-family: "Playfair Display", serif; font-weight: 900; font-size: clamp(34px, 6vw, 56px); line-height: 1; margin: 11px 0 7px; letter-spacing: -.015em; }
+  .tagline { font-family: "Source Serif 4", serif; font-style: italic; font-size: 15px; color: #6b6353; }
+
+  .folio { border-top: 3px solid #1f1b16; border-bottom: 1px solid #1f1b16; padding: 8px 2px; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-family: Archivo, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: #4a443a; }
+  .folio .mid { color: #9a9080; font-weight: 500; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin: 16px auto 4px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { font-family: Archivo, sans-serif; font-weight: 700; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; cursor: pointer; background: transparent; color: #6b6353; border: 1px solid #d3c7b2; }
+  .chip.active { background: #1f1b16; color: #f4efe3; border-color: #1f1b16; }
+
+  .ctl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ctl-label { font-family: Archivo, sans-serif; font-weight: 700; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #8a8071; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid #d3c7b2; border-radius: 999px; background: transparent; overflow: hidden; }
+  .stepper button { background: transparent; border: 0; cursor: pointer; padding: 4px 9px; font-family: Archivo, sans-serif; font-weight: 800; font-size: 13px; color: #6b6353; }
+  .stepper button:hover { color: #8a1c1c; background: #ece5d4; }
+  .stepper button:disabled { color: #cfc5ae; cursor: default; background: transparent; }
+  .stepper .val { font-family: Archivo, sans-serif; font-weight: 600; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: #4a443a; padding: 0 4px; white-space: nowrap; }
+
+  main { padding: 16px 0 60px; }
+
+
+  section.desk { margin: 0 0 26px; }
+  .desk-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 2px solid #1f1b16; padding-bottom: 6px; margin-bottom: 12px; }
+  .desk-head .label { font-family: Archivo, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+  .desk-head .right { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .desk-head .count { font-family: Archivo, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: .05em; color: #a99f8d; white-space: nowrap; }
+
+  .prose { font-family: "Source Serif 4", serif; font-size: 16px; line-height: 1.7; color: #37312a; margin: 0; }
+  .headline { font-family: "Source Serif 4", serif; font-style: italic; color: #1f1b16; text-decoration: none; cursor: pointer; }
+  .headline:hover { color: #8a1c1c; }
+  .src { font-family: Archivo, sans-serif; font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; color: #a99f8d; margin-right: 6px; }
+
+  .tag { display: inline-block; color: #f4efe3; font-family: Archivo, sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; vertical-align: 1.5px; margin-right: 5px; }
+  .tag.breaking { background: #8a1c1c; }
+  .tag.ahead { background: #7a6a16; }
+  .lean { border: 1px solid #c6bba6; color: #8a8071; font-family: Archivo, sans-serif; font-weight: 600; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 5px; border-radius: 3px; vertical-align: 1px; margin-right: 3px; }
+
+  .detail { position: relative; background: #faf6ec; border: 1px solid #d8cfbd; border-top: 3px solid #8a1c1c; padding: 18px 20px; margin: 16px 0 6px; }
+  .detail .close { position: absolute; top: 12px; right: 12px; background: transparent; border: 0; cursor: pointer; font-family: Archivo, sans-serif; font-weight: 700; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #b3a992; }
+  .detail .kicker { font-family: Archivo, sans-serif; font-weight: 700; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #8a1c1c; margin-bottom: 10px; }
+  .detail .row { display: flex; gap: 18px; flex-wrap: wrap; }
+  .detail .body-wrap { flex: 1; min-width: 230px; }
+  .detail h3 { font-family: "Playfair Display", serif; font-weight: 700; font-size: 21px; line-height: 1.2; margin: 0; }
+  .detail p { font-family: "Source Serif 4", serif; font-size: 15.5px; line-height: 1.65; color: #37312a; margin: 10px 0 0; }
+  .detail .src-line { font-family: Archivo, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #a99f8d; margin-top: 12px; }
+
+  .endmark { text-align: center; font-family: Archivo, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #b3a992; margin-top: 30px; padding-top: 18px; border-top: 1px solid #ddd3c0; }
+
+  .detail-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .read-link { display: inline-block; font-family: Archivo, sans-serif; font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a1c1c; text-decoration: none; border-bottom: 1.5px solid #8a1c1c; }
+  .read-link:hover { color: #1f1b16; border-color: #1f1b16; }
+  #status { font-family: Archivo, sans-serif; font-size: 11px; letter-spacing: .04em; color: #8a8071; text-align: center; min-height: 14px; margin: 4px 0 0; }
+  @media print { .toolbar, #status, .ctl { display: none !important; } .detail { display: block !important; } }
+</style>
+</head>
+<body>
+  <header class="mast">
+    <div class="eyebrow" id="mast-eyebrow"></div>
+    <h1 class="title">The Buckingham Review</h1>
+    <div class="tagline" id="mast-tagline"></div>
+  </header>
+  <div class="wrap"><div class="folio" id="folio"></div></div>
+  <div class="wrap"><div class="toolbar">
+    <div class="chips" id="chips"></div>
+    <div class="ctl" id="global-ctl"></div>
+  </div></div>
+  <div class="wrap"><div class="toolbar" style="margin-top:2px;">
+    <div class="chips">
+      <button class="chip" id="fileBtn">✦ Get today's edition</button>
+      <button class="chip" id="refreshBtn">⟳ Refresh</button>
+      <button class="chip" id="printBtn">Print</button>
+      <button class="chip" id="resetBtn" title="Reset all detail/story dials">Reset dials</button>
+    </div>
+  </div></div>
+  <div class="wrap"><div id="status"></div></div>
+  <div class="wrap"><main id="main"></main></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+   EDIT BELOW — this is the only part that changes each day. FORMAT v2.
+   Replace the content; keep the field names. (See the comment at the top of
+   the file for the full field reference.) No lead; no dek/body/ss.
+   ════════════════════════════════════════════════════════════════════════ */
+const DIGEST = {
+  "edition": {
+    "compiledFor": "Compiled for Benjamin Buckingham",
+    "tagline": "The daily brief — dial each desk up or down; click a headline for the full digest.",
+    "date": "Monday, 6 July 2026",
+    "number": "No. 5"
+  },
+  "sections": [
+    {
+      "label": "South Africa",
+      "items": [
+        {
+          "headline": "Violent water-crisis protests in Ratanda leave two dead and the local mayor's house torched, with 15 people arrested.",
+          "sentences": [
+            "Violent protests over a prolonged water crisis in Ratanda, Gauteng, have left two people dead and forced police to arrest 15 people for public violence.",
+            "Residents in the Lesedi Local Municipality township have gone two weeks without reliable water after the municipality failed to settle a R27 million debt to Rand Water.",
+            "Protesters blockaded roads including the R549 with burning tyres and set alight the house of executive mayor Mluleki Nkosi, who was not home at the time.",
+            "IPID confirmed the two deaths were reported as police watchdog cases and is investigating whether they were caused by police gunfire."
+          ],
+          "digest": "Ratanda (Lesedi Local Municipality, Gauteng) protests over a two-week water outage escalated after the municipality failed to pay a R27 million debt to Rand Water. Protests began in Extension 23 and spread, with residents barricading roads including the R549 (Vaaldam Road) with burning tyres, rocks and debris. Protesters torched the house of executive mayor Mluleki Nkosi after he tried to address the crowd; he was not present. Police used tear gas, rubber bullets and water cannons to disperse crowds. Two people died from gunshot wounds during the unrest; IPID is investigating whether police fire caused the deaths, including that of 23-year-old Katleho Mokoena. 15 people were arrested for public violence; no one has yet been arrested over the arson. Police spokesperson Brigadier Brenda Muridili said investigations into the arson continue and officers remain deployed to maintain order.",
+          "source": "News24 · 4 Jul 2026",
+          "url": "https://www.news24.com/southafrica/crime-and-courts/15-arrested-after-violent-ratanda-protests-as-probe-into-mayors-torched-home-continues-20260704-0771",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "Crime Intelligence boss Feroz Khan remains critical after a Houghton assassination attempt tied to the Madlanga Commission.",
+          "sentences": [
+            "Suspended SAPS Crime Intelligence deputy head Major-General Feroz Khan is in a critical but stable condition at Milpark Hospital after being shot by two unidentified gunmen outside his Houghton home on 28 June, days before he was due to testify to the Madlanga Commission.",
+            "A medical report tabled at the commission detailed catastrophic injuries including multiple abdominal wounds, massive internal bleeding, spinal damage and kidney complications requiring two emergency operations, with doctors rejecting claims the attack was staged.",
+            "Khan's lawyers invited commissioners to visit him in hospital to verify his condition after accusing police of running an agenda to discredit him.",
+            "He had been due to answer allegations over the 2021 Aeroton cocaine bust and leaks to Brown Mogotsi; that testimony is now indefinitely postponed."
+          ],
+          "digest": "Feroz Khan, suspended SAPS Crime Intelligence deputy head, shot by two gunmen in a white Mercedes-Benz outside his Houghton home on 28 June 2026, days before scheduled Madlanga Commission testimony on the 2021 Aeroton cocaine bust and leaks to Brown Mogotsi. Milpark Hospital report: multiple abdominal injuries, massive internal bleeding, spinal damage, kidney complications, two emergency operations, extensive transfusions; condition critical but stable. Doctors dismissed suggestions the attack was staged. Khan's lawyers invited commission members to visit him in hospital and verify his condition, accusing police of an agenda to discredit him. Testimony postponed indefinitely; commission chair Madlanga has separately criticised damaging public statements by Khan's legal team.",
+          "source": "The Citizen · 3 Jul 2026",
+          "url": "https://www.citizen.co.za/news/khan-injuries-madlanga-commission/",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "Court rejects Vusimuzi 'Cat' Matlala's plea deal over the R228 million Medicare24 police tender scandal.",
+          "sentences": [
+            "The Specialised Commercial Crimes Court in Pretoria rejected the negotiated plea agreement between alleged cartel figure Vusimuzi 'Cat' Matlala and the NPA, despite his guilty plea on seven counts of fraud, corruption and money laundering linked to the R228 million (some reports say R360 million) SAPS Medicare24 tender.",
+            "Magistrate Ignatius Du Preez said the crimes were committed out of greed and he was not convinced Matlala's plea was motivated by genuine remorse rather than a bid for a lighter sentence, proposing 12 years rather than the agreed 8.",
+            "The matter returns to court on 13 July, and the Madlanga Commission has since subpoenaed Matlala, described as a 'Big Five' cartel figure, to appear on 7 July."
+          ],
+          "digest": "Pretoria Specialised Commercial Crimes Court, magistrate Ignatius Du Preez, rejected the plea deal between Vusimuzi 'Cat' Matlala and the NPA on 1 July 2026. Matlala pleaded guilty to seven fraud/corruption/money-laundering charges over the R228m (SAPS reports cite R360m) Medicare24 tender. Magistrate ruled the agreed sentence was too lenient, said the crimes were driven by greed, doubted genuine remorse, and proposed 12 years instead of the agreed 8. Case returns to court 13 July 2026. The Madlanga Commission separately subpoenaed Matlala, an alleged 'Big Five' cartel figure, to testify 7 July 2026.",
+          "source": "The Citizen · 1 Jul 2026",
+          "url": "https://www.citizen.co.za/news/south-africa/courts/court-rejects-vusimuzi-cat-matlala-plea-deal-says-sentence-too-lenient/",
+          "recent": true
+        },
+        {
+          "headline": "More than 900 people were arrested nationwide during 30 June anti-migrant protests that turned deadly in Alexandra.",
+          "sentences": [
+            "South African police arrested more than 900 people, including over 300 undocumented migrants, during nationwide anti-migrant demonstrations organised by a coalition of 20-plus groups including March and March and Operation Dudula.",
+            "Of 120 official marches, 108 were peaceful while 12 required police intervention; one person was shot dead during looting of foreign-owned spaza shops in Alexandra, and two people, including a 17-year-old, were injured in a separate Hillbrow shooting.",
+            "President Ramaphosa held an emergency meeting with organisers beforehand, acknowledging concerns over illegal immigration but warning that 'taking the law into one's own hands is vigilantism'.",
+            "March and March leader Jacinta Ngobese-Zuma vowed protests will continue every Thursday until stricter border controls are enforced, while Amnesty International SA condemned the targeting of migrants as scapegoating."
+          ],
+          "digest": "Over 900 arrested nationwide during 30 June 2026 anti-migrant protests organised by 20+ groups including March and March, Operation Dudula, marking an unofficial deadline for undocumented migrants to leave SA. NatJoints: 120 marches, 108 peaceful, 12 needed police intervention; Western Cape highest arrests (215), Eastern Cape second (208), Gauteng 154. One person shot dead in Alexandra during looting of foreign-owned spaza shops; two injured, including a 17-year-old, in a Hillbrow shooting, soldiers deployed. Ramaphosa held an emergency meeting with organisers, acknowledged grievances over illegal immigration and border management but condemned vigilantism. Jacinta Ngobese-Zuma (March and March) vowed weekly Thursday protests until border controls tighten. Amnesty International South Africa condemned scapegoating of migrants for unemployment and asylum-system failures.",
+          "source": "Al Jazeera / Daily Maverick · 1-2 Jul 2026",
+          "url": "https://www.aljazeera.com/news/2026/7/2/more-than-900-arrested-during-south-africas-antimigrant-protests",
+          "recent": true
+        },
+        {
+          "headline": "A forensic probe finds systemic regulatory failure behind the George building collapse that killed 34 people.",
+          "sentences": [
+            "An independent forensic investigation into the George building collapse, which killed 34 people, has found systemic failures across multiple levels, including widespread non-compliance with regulatory standards and mismanagement by the National Home Builders Registration Council and site personnel.",
+            "The site's Health and Safety Agent resigned midway through construction, stating safe working conditions could no longer be assured, but never reported this to authorities.",
+            "The Council for the Built Environment concluded the disaster represented 'an anatomy of a failed system', citing regulatory fragmentation and weak monitoring, while parliament's Public Works Committee has complained about delays in releasing the full report."
+          ],
+          "digest": "George building collapse (6 May 2024, 34 dead, 62 on site) forensic investigation found systemic multi-level regulatory failures, non-compliance by the National Home Builders Registration Council and project personnel. The site's Health and Safety Agent resigned mid-project citing unsafe conditions but did not report it to authorities — a dereliction of duty. Council for the Built Environment: the disaster is 'an anatomy of a failed system' — regulatory fragmentation, siloed government, weak monitoring. Parliament's Public Works Committee has complained about delays in releasing the full forensic report. Minister Macpherson (Public Works) has commented on the findings.",
+          "source": "SAnews/Parliament · 2026",
+          "url": "https://www.parliament.gov.za/news/george-building-collapse-anatomy-failed-system",
+          "recent": true
+        },
+        {
+          "headline": "The Springboks crushed England 45-21 at Ellis Park to open their Nations Championship campaign.",
+          "sentences": [
+            "The Springboks opened their 2026 Nations Championship campaign with a 45-21 win over England at Ellis Park, racing to a 17-point lead inside 12 minutes through tries from Thomas du Toit, Cheslin Kolbe and Kurt-Lee Arendse.",
+            "England fought back to within three points by half-time via tries from Ellis Genge and George Martin, but South Africa reasserted control after the break with further tries from Grant Williams and Jesse Kriel.",
+            "The Springboks next host Scotland on 11 July and Wales on 18 July as part of the new Nations Championship format."
+          ],
+          "digest": "Springboks beat England 45-21 at Ellis Park, 4 July 2026, opening Nations Championship. SA tries: Thomas du Toit, Cheslin Kolbe, Kurt-Lee Arendse (17-0 inside 12 minutes), Grant Williams, Jesse Kriel after half-time. England tries: Ellis Genge, George Martin, closed the gap to 3 points at half-time before SA pulled away. Next fixtures: Scotland (home) 11 July, Wales (home) 18 July.",
+          "source": "News24 · 4 Jul 2026",
+          "url": "https://www.news24.com/sport/rugby/springboks/live-nations-championship-springboks-v-england-20260704-0819",
+          "recent": true
+        },
+        {
+          "headline": "Eskom has now gone more than 400 consecutive days without load shedding despite peak winter demand.",
+          "sentences": [
+            "Eskom has recorded 406 consecutive days without load shedding, a milestone not seen since 2018, even as winter power demand rises.",
+            "Friday's evening peak demand was forecast at 26,698MW against available generation capacity of 31,590MW, and over 650,000 customers have been removed from load reduction as performance improves.",
+            "A NERSA-approved 9.01% tariff increase for municipal customers takes effect from July 2026, and a separate medium-term outlook still warns load shedding is likely to return in 2029 and 2030."
+          ],
+          "digest": "Eskom has passed 400+ consecutive days without load shedding (406 as of early July 2026), a milestone not seen since September 2018, despite colder winter temperatures driving up electricity demand. Friday's evening peak demand forecast at 26,698MW against available capacity of 31,590MW; 651,828 customers removed from load reduction measures as performance improves. NERSA approved an 8.76% tariff increase for Eskom's direct customers from 1 April 2026, and a further 9.01% increase for municipal customers from July 2026. Eskom's Medium-Term System Adequacy Outlook (2026-2030) still flags a high likelihood of load shedding returning in 2029 and 2030.",
+          "source": "SAnews · 3 Jul 2026",
+          "url": "https://www.sanews.gov.za/south-africa/eskom-records-more-400-days-without-load-shedding",
+          "recent": true
+        },
+        {
+          "headline": "The Thabo Bester prison-escape trial is finally set to begin on 20 July after years of delays.",
+          "sentences": [
+            "The long-delayed trial of convicted rapist and murderer Thabo Bester over his 2022 escape from Mangaung prison is provisionally set to begin on 20 July in the Free State High Court, running into mid-August or September.",
+            "Bester, co-accused Nandipha Magudumana — with whom he ran several scam companies — and gardener Zanda Moyo remain in custody, while five other co-accused are out on bail; Bester faces 38 charges including fraud, corruption, arson and defeating the ends of justice.",
+            "Six pending side cases brought by Bester over detention conditions, plus Magudumana's Constitutional Court challenge to her Tanzania arrest and return, have repeatedly delayed proceedings."
+          ],
+          "digest": "Thabo Bester escape trial (Mangaung prison break, May 2022) provisionally starts 20 July 2026, Free State High Court, running to mid-August/September. Bester faces 38 charges: fraud, corruption, money laundering, arson, assisting escape, defeating the ends of justice. Co-accused Nandipha Magudumana (ran scam companies with Bester) and gardener Zanda Moyo in custody; five other co-accused out on bail. Delays caused by six pending Bester side-cases (detention conditions, unlawful deportation claim, classified documents access, frozen accounts) and Magudumana's Constitutional Court bid over her Tanzania arrest/rendition.",
+          "source": "GroundUp · Jul 2026",
+          "url": "https://groundup.org.za/article/date-set-for-thabo-bester-trial/",
+          "ahead": true,
+          "recent": true
+        },
+        {
+          "headline": "The South African Reserve Bank's next interest-rate decision is due 23 July amid warnings inflation risks are rising.",
+          "sentences": [
+            "The Reserve Bank's Monetary Policy Committee will announce its next interest rate decision on 23 July, after raising the repo rate 25bps to 7% on 29 May, its first hike since 2023.",
+            "Inflation quickened to 4.5% in May amid surging energy prices; the SARB lifted its 2026 inflation forecast to 4.4% (from 3.7%) while cutting its 2026 growth forecast to 1.2%.",
+            "The MPC has cited the Middle East crisis as a risk that could trigger inflationary second-round effects, justifying a tightening bias."
+          ],
+          "digest": "SARB's Monetary Policy Committee will announce its next interest rate decision on 23 July 2026, after hiking the repo rate 25bps to 7% on 29 May 2026 (4 of 6 MPC members in favour), its first hike since 2023. Inflation quickened to 4.5% in May amid surging energy prices, above the 3% midpoint target; SARB lifted its 2026 inflation forecast to 4.4% (from 3.7%) and 2027 forecast to 3.7%. Growth forecasts cut to 1.2% for 2026 (from 1.4%) and 1.7% for 2027 (from 1.9%). The MPC flagged the Middle East crisis as an inflation risk that could cause overlapping shocks and second-round effects.",
+          "source": "Engineering News/SAnews · 1 Jul 2026",
+          "url": "https://www.engineeringnews.co.za/article/kganyago-signals-south-africa-could-hike-rates-again-this-month-2026-07-01",
+          "ahead": true,
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "South Africa · Politics",
+      "items": [
+        {
+          "headline": "Ramaphosa's cabinet reshuffle returns scandal-tainted Dina Pule to Cabinet, reigniting ANC 'renewal' criticism.",
+          "sentences": [
+            "President Cyril Ramaphosa reshuffled DA-held cabinet posts following the party's internal review under new leader Geordin Hill-Lewis, most notably demoting John Steenhuisen from agriculture minister to deputy minister of trade, industry and competition and replacing him with Willie Aucamp.",
+            "The most contentious change saw Dina Pule — sacked from Cabinet in 2013 over corruption and cronyism findings — reappointed minister of social development, prompting critics and ANC veterans to accuse Ramaphosa of abandoning 'renewal'.",
+            "ANC secretary-general Fikile Mbalula defended the appointment, saying Pule had 'served the sanctions imposed on her' and rebuilt trust through the ANC Women's League.",
+            "Analysts stressed the reshuffle was driven by the DA's internal process rather than a broader Ramaphosa overhaul, with the president reluctant to risk mass defections ahead of local government elections."
+          ],
+          "digest": "Ramaphosa cabinet reshuffle (announced 30 June, effective 1 July 2026): four deputy minister and two ministerial changes, all among DA-deployed posts following DA leader Geordin Hill-Lewis's internal review. Willie Aucamp replaces John Steenhuisen as agriculture minister; Steenhuisen becomes deputy minister of trade, industry and competition. David Maynier (ex-Western Cape education MEC) replaces Aucamp at forestry, fisheries and environment. Dina Pule replaces Sisisi Tolashe (fired over scandals) as Social Development Minister — controversial given Pule's 2013 removal over Public Protector findings of corruption, cronyism and maladministration benefiting her romantic partner. Deputy minister changes: Alexandra Abrahams (Electricity and Energy), Jack Bloom (Health), Yusuf Cassim (Higher Education). ANC secretary-general Fikile Mbalula defended Pule, citing her ANC Women's League leadership and NEC role; analyst Dirk Kotze noted the post is traditionally reserved for a senior ANCWL figure. Analyst Frans Cronje noted Ramaphosa is 'vulnerable' over Phala Phala. DA's Hill-Lewis said the DA wants a 'more muscular' profile in the GNU. Analysts say the reshuffle was DA-driven, not a broader ANC cabinet overhaul, partly because Ramaphosa cannot risk defections or leaks this close to local elections.",
+          "source": "Business Day · 5 Jul 2026",
+          "url": "https://www.businessday.co.za/politics/2026-07-05-news-analysis-ramaphosa-reshuffle-driven-by-da-review-not-anc-overhaul/",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "A year on, police commissioner Mkhwanazi's cartel-corruption bombshell still reverberates through the Madlanga Commission.",
+          "sentences": [
+            "6 July marks one year since KwaZulu-Natal police commissioner Lieutenant-General Nhlanhla Mkhwanazi held an impromptu briefing alleging senior police officers were colluding with criminal cartels to defeat the justice system, implicating then-police minister Senzo Mchunu and deputy commissioner Shadrack Sibiya.",
+            "The allegations triggered the Madlanga Commission of Inquiry, now past its 130th day of hearings, which has since exposed further scandals leading to suspensions, resignations and, in Feroz Khan's case, an alleged assassination attempt.",
+            "The anniversary lands as the commission continues hearing evidence on cartel infiltration of the criminal justice system, with key witness Vusimuzi 'Cat' Matlala subpoenaed for 7 July."
+          ],
+          "digest": "6 July 2026 marks one year since KZN police commissioner Lt-Gen Nhlanhla Mkhwanazi's July 2025 briefing alleging senior police-cartel collusion, naming then-minister Senzo Mchunu and deputy commissioner Shadrack Sibiya. Triggered the Madlanga Commission of Inquiry into criminality, political interference and corruption in the criminal justice system, now over 130 hearing days in. Fallout includes: Mchunu and Sibiya suspended; a parliamentary ad hoc committee investigation; witness Brown Mogotsi surviving a staged assassination attempt; Ekurhuleni officials suspended or arrested over a fraudulent tender; witness Marius van der Merwe shot dead in December 2025; 14 people referred for criminal prosecution; 12 senior SAPS officers arrested in March for helping Matlala secure a SAPS tender; crime intelligence boss Feroz Khan and the Hawks' Ebrahim Kadwa arrested in May for corruption, Khan then shot on 28 June days before a commission appearance; KZN Hawks head Lesetja Senona resigning over a 2021 cocaine theft probe. Vusimuzi 'Cat' Matlala subpoenaed to testify 7 July 2026.",
+          "source": "TimesLIVE · 6 Jul 2026",
+          "url": "https://www.timeslive.co.za/news/south-africa/2026-07-06-mkhwanazis-july-6-media-briefing-a-year-on/",
+          "recent": true
+        },
+        {
+          "headline": "Jacob Zuma says his India trip and meeting with Ajay Gupta has given him fresh momentum ahead of local elections.",
+          "sentences": [
+            "Former president Jacob Zuma said he now has the 'power' to win the upcoming local government elections after visiting a Hindu temple in India alongside corruption-accused businessman Ajay Gupta.",
+            "His party, uMkhonto weSizwe (MK), has declined to comment in detail on the trip, which it describes as private, though it has been widely reported by Indian media and accompanied by a senior South African diplomat.",
+            "The visit has caused fallout within MK, with figures such as Mzwanele Manyi facing scrutiny over the party's response."
+          ],
+          "digest": "Jacob Zuma visited India, met corruption-accused Ajay Gupta at a Hindu temple; says the trip gives him 'power'/inspiration to win local government elections. MK party calls the trip private, has refused detailed comment. Trip accompanied by a senior SA diplomat and widely covered by Indian outlets. Fallout within MK targeting figures including Mzwanele Manyi over the episode. Local government elections scheduled 2 November 2026 to 31 January 2027.",
+          "source": "The Citizen · 1 Jul 2026",
+          "url": "https://www.citizen.co.za/news/south-africa/politics/was-zuma-looking-for-funding-inside-his-trip-to-india-and-meeting-with-guptas/",
+          "recent": true
+        },
+        {
+          "headline": "ActionSA's Michael Beaumont escalates a public feud with Tony Leon over claims of DA influence.",
+          "sentences": [
+            "ActionSA national chairperson Michael Beaumont, a DA defector, published an open letter challenging former DA leader Tony Leon and his firm Resolve Communications over claims of political influence within the DA.",
+            "The letter followed a statement by former agriculture minister John Steenhuisen alleging Leon's firm was 'pulling strings' in several key party areas.",
+            "The spat underscores deepening internal DA tensions following Geordin Hill-Lewis's leadership win and the party's cabinet reshuffle."
+          ],
+          "digest": "Michael Beaumont (ActionSA national chair, DA defector) wrote an open letter to Tony Leon (former DA leader, Resolve Communications executive director) over claims of undue political influence. Followed a John Steenhuisen statement alleging Leon/Resolve were 'pulling strings' in key DA areas. Part of wider DA internal tension following Geordin Hill-Lewis's leadership win (12 April 2026) and subsequent cabinet reshuffle.",
+          "source": "The Citizen · 1 Jul 2026",
+          "url": "https://www.citizen.co.za/news/south-africa/politics/actionsas-beaumont-jumps-deeper-da-feud-open-letter-leon/",
+          "recent": true
+        },
+        {
+          "headline": "Local government elections due between November and January are shaping up as the GNU's biggest stress test.",
+          "sentences": [
+            "South Africa's Government of National Unity faces local government elections scheduled between 2 November 2026 and 31 January 2027, widely seen as a make-or-break test of the coalition between the ANC and DA.",
+            "Analysts say neither party wants to be blamed for the GNU's collapse yet both need to campaign against each other, a tension one commentator called potentially 'irreconcilable'.",
+            "A record 508 political parties have registered to contest, and the IEC's 'Get Up, Show Up, Vote' campaign says 28.5 million South Africans were registered to vote as of June."
+          ],
+          "digest": "Local government elections scheduled 2 November 2026 to 31 January 2027 across South Africa. Widely framed as a major test of the GNU coalition between the ANC and DA, formed after 2024's hung parliament. A record 508 political parties have registered, including the ANC, DA, MK Party, EFF, ActionSA, BOSA, Rise Mzansi and Good. IEC's 'Get Up, Show Up, Vote' national awareness campaign has run across TV, radio and digital media; national voter registration weekend held 20-21 June brought registered voters to 28.5 million. Analysts: ANC and DA each need to avoid blame for any GNU collapse while campaigning against one another — described as a potentially irreconcilable tension.",
+          "source": "SAnews/Daily Maverick · Feb-Jul 2026",
+          "url": "https://www.sanews.gov.za/south-africa/iec-officially-launches-2026-local-government-elections-campaign",
+          "ahead": true,
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "World · Politics",
+      "items": [
+        {
+          "headline": "Iran stages a six-day state funeral for assassinated Supreme Leader Khamenei as his successor stays hidden.",
+          "sentences": [
+            "Iran is holding a six-day funeral, from 4 to 9 July, for Supreme Leader Ali Khamenei and four family members killed in a US-Israeli strike on his Tehran compound on 28 February, with organisers expecting up to 15 million mourners.",
+            "His successor and son, Mojtaba Khamenei, has not appeared publicly since the strike that reportedly wounded him and killed his mother and wife, deepening questions over who is actually running Iran; three other sons did attend.",
+            "Crowds have carried red flags and chanted 'Death to America' outside Tehran's largest mosque, one banner reading '#KillTrump', as the state seeks to project strength despite its untested new leader.",
+            "The funeral coincides with a fragile 60-day US-Iran ceasefire memorandum signed 17 June; talks paused for a 'week off' are expected to resume around 11 July, covering sanctions, frozen funds and the nuclear programme."
+          ],
+          "digest": "Iran's six-day state funeral for Supreme Leader Ali Khamenei runs 4-9 July 2026; Khamenei and four family members killed in a US-Israeli strike on his Tehran compound, 28 February 2026. Up to 15 million mourners expected; 40 days of mourning and 7 days public holiday declared. Successor Mojtaba Khamenei has not appeared publicly or spoken since the strike, believed seriously wounded, with his mother and wife killed; he communicates only via written statements. Crowds carry red flags, chant 'Death to America'/'Death to Israel' at the Grand Mosallah Mosque; one banner read '#KillTrump'. Context: a 14-point US-Iran memorandum signed 17 June by Trump and President Masoud Pezeshkian set a 60-day ceasefire reopening the Strait of Hormuz; Trump says Iran gets a 'week off' from talks during the funeral. Talks expected to resume around 11 July, covering sanctions, Iran's frozen funds and its nuclear programme; Iran says it will 'definitely' begin charging Hormuz transit fees, though friendly nations may get 'special treatment'. Netanyahu has said he is ready to resume strikes.",
+          "source": "Al Jazeera · 5 Jul 2026",
+          "url": "https://www.aljazeera.com/news/liveblog/2026/7/5/iran-war-live-huge-crowds-mourn-khamenei-trump-vows-calm-during-funeral",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "Netanyahu may visit Trump at the White House as early as next week amid strains over Iran and Lebanon.",
+          "sentences": [
+            "Israeli Prime Minister Benjamin Netanyahu could travel to Washington for his first visit since the US-Israeli war on Iran began, with Trump saying Netanyahu 'knows who the boss is'.",
+            "Trump has criticised Netanyahu over continued Israeli strikes on Lebanon that threaten to unravel the fragile Iran ceasefire, while Netanyahu has voiced reservations about Trump's diplomacy-first approach to Tehran.",
+            "The visit may be pushed back because Trump is due in Ankara, Turkey, on 7-8 July for the NATO summit, where allied defence spending and support for Ukraine top the agenda."
+          ],
+          "digest": "Netanyahu-Trump meeting planned, possibly as early as next week, would be Netanyahu's first Washington visit since the US-Israel war on Iran began. Trump: Netanyahu 'knows who the boss is'. Tension: Trump has criticised Israel's continued strikes on Lebanon, which risk derailing Iran ceasefire talks; Netanyahu has opposed aspects of Trump's negotiated-ceasefire approach, though both say they share the goal of an Iran without nuclear weapons. Visit could slip because Trump attends NATO's 2026 Ankara Summit, 7-8 July — the first in Turkey since 2004. NATO Secretary General Mark Rutte's priorities: raising allied defence investment toward 5% of GDP, transatlantic defence-industrial production, continued support for Ukraine.",
+          "source": "Al Jazeera / Axios · 4 Jul 2026",
+          "url": "https://www.aljazeera.com/news/2026/7/4/trump-hints-israels-benjamin-netanyahu-may-visit-us-as-early-as-next-week",
+          "recent": true
+        },
+        {
+          "headline": "Gaza marks six months of a ceasefire still largely unfulfilled, with mass displacement and thousands of alleged violations.",
+          "sentences": [
+            "Six months into the October 2025 Gaza ceasefire, Israel has been accused of violating it more than 3,465 times through air strikes, artillery and shootings, with at least three Palestinians killed in a drone strike in early July.",
+            "Nearly all of Gaza's 2.1 million people remain displaced, and Israeli forces have expanded control beyond the original 'yellow line' after Netanyahu ordered the IDF in May to seize up to 70% of the enclave.",
+            "No timeline has been set for handing governance to a Palestinian technocrat committee, and the international security force promised under the ceasefire deal has yet to materialise."
+          ],
+          "digest": "Gaza ceasefire (US-brokered 'Comprehensive Plan to End the Gaza Conflict', effective 10 October 2025, secured hostage releases, endorsed transitional governance) marked six months in early July 2026. Al Jazeera tracker: Israel violated the ceasefire at least 3,465 times, 10 October 2025-29 June 2026 (air, artillery, direct shootings). At least three Palestinians killed in an Israeli drone strike in northern Gaza in early July 2026. Roughly 2.1 million Gazans remain displaced; Israeli forces control area beyond the original 'yellow line' (50% of territory) after Netanyahu ordered the IDF on 28 May to seize up to 70%. No timeline set for a Palestinian technocrat governance committee to take over from Hamas; the promised international security force has not yet deployed.",
+          "source": "Al Jazeera / CNN · 1-5 Jul 2026",
+          "url": "https://www.aljazeera.com/news/2026/7/1/israel-kills-three-palestinians-in-gaza-despite-ceasefire",
+          "recent": true
+        },
+        {
+          "headline": "Russia's advance in Ukraine has reportedly collapsed with heavy losses even as ceasefire talks sputter.",
+          "sentences": [
+            "Russia's military advance in Ukraine has stalled, with reports of around 40,000 Russian troops killed in June alone, as anxiety reportedly rises in Moscow over the war's trajectory.",
+            "Vladimir Putin has rejected two Ukrainian ceasefire proposals — one on long-range strikes, another covering four regions — while a dispute continues over a local truce to recover bodies near Kostiantynivka.",
+            "Trump held a 90-minute call with Putin and separately with Zelenskyy, offering to broker a solution, with Zelenskyy calling the prospect of ending the war 'real'."
+          ],
+          "digest": "Russia's Ukraine advance reported to have collapsed; approximately 40,000 Russian troops reportedly killed in June 2026; rising anxiety in Moscow per reporting on 3 July. Putin rejected two Kyiv ceasefire proposals: one on long-range strikes, one covering Sumy, Kharkiv, Mykolaiv and Dnipropetrovsk regions — insisting the war continue on the main fronts. Dispute over a 6-hour local ceasefire near Kostiantynivka to recover fallen soldiers' bodies; Russia accuses Ukraine of refusing. At the current advance rate, Russia would need roughly 14 years to take the remaining 20% of Donetsk region it seeks. Trump held a roughly 90-minute call with Putin and separately spoke with Zelenskyy, offering to help find a solution; Zelenskyy called the prospect of ending the war 'real'.",
+          "source": "Al Jazeera · 3-5 Jul 2026",
+          "url": "https://www.aljazeera.com/news/2026/7/3/russian-advance-collapses-in-ukraine-as-anxiety-rises-in-moscow",
+          "recent": true
+        },
+        {
+          "headline": "Sahel juntas formally begin withdrawing from the International Criminal Court.",
+          "sentences": [
+            "Burkina Faso, Mali and Niger have begun the formal one-year process to leave the International Criminal Court, with Niger notifying the UN on 18 June and Mali and Burkina Faso on 24 June — meaning the withdrawals take legal effect in mid-2027.",
+            "The three military-led governments accuse the ICC of disproportionately targeting African states and serving 'neo-colonial' interests; human rights groups including Amnesty International and Human Rights Watch say the move betrays war crimes victims and entrenches impunity.",
+            "The ICC's Presidency said it 'regrets' the decision, warning it risks undermining the global pursuit of justice; the three states had already quit ECOWAS and formed their own Alliance of Sahel States."
+          ],
+          "digest": "Burkina Faso, Mali and Niger formally began withdrawing from the ICC's Rome Statute, with Niger notifying the UN Secretary-General on 18 June and Burkina Faso and Mali on 24 June 2026; withdrawal takes effect one year later, around mid-2027. The three Sahel military juntas first announced intent to leave in September 2025, accusing the court of disproportionately prosecuting African leaders. Human Rights Watch and Amnesty International said the withdrawal threatens to deny war crimes victims justice and entrenches impunity. The ICC Presidency issued a statement 'regretting' the withdrawals. All three states have already left ECOWAS and formed the Alliance of Sahel States as an alternative security and political pact.",
+          "source": "allAfrica · 3 Jul 2026",
+          "url": "https://allafrica.com/stories/202607030461.html",
+          "recent": true
+        },
+        {
+          "headline": "DR Congo Ebola outbreak passes 1,460 confirmed cases and 452 deaths, becoming the third-largest on record.",
+          "sentences": [
+            "The Bundibugyo-strain Ebola outbreak in the Democratic Republic of Congo has reached 1,460 confirmed cases and 452 confirmed deaths as of 1 July, with Ituri province the hardest hit.",
+            "Uganda has separately reported 20 confirmed cases and two deaths linked to the same outbreak, plus one further case in France; total confirmed cases across all three countries stand at 1,481 with 454 deaths.",
+            "The WHO declared the outbreak a Public Health Emergency of International Concern on 17 May; response is complicated because existing treatments were certified for the more common Zaire strain, not Bundibugyo, and armed conflict is hampering containment."
+          ],
+          "digest": "As of 1 July 2026, DRC's health ministry has confirmed 1,460 Ebola cases and 452 deaths in the current outbreak, concentrated in Ituri province, making it the third-largest Ebola outbreak on record. Uganda has reported 20 confirmed cases and two deaths; one additional linked case occurred in France. Combined total: 1,481 cases and 454 deaths, with 229 recoveries. Caused by Bundibugyo ebolavirus rather than the more familiar Zaire strain, complicating treatment since existing certified therapeutics target Zaire ebolavirus. WHO declared a Public Health Emergency of International Concern on 17 May 2026. Poor healthcare infrastructure and ongoing armed conflict in eastern DRC are hindering detection, treatment and prevention.",
+          "source": "CIDRAP/Al Jazeera · 3 Jul 2026",
+          "url": "https://www.aljazeera.com/news/2026/6/30/dr-congo-says-1307-ebola-cases-confirmed-including-377-deaths",
+          "recent": true
+        },
+        {
+          "headline": "M23 rebels advance on a key Congolese town despite Rwanda's US-brokered pledge to withdraw troops.",
+          "sentences": [
+            "Days after the presidents of Rwanda and the DRC signed a Washington-brokered agreement in which Rwanda pledged to withdraw troops supporting the M23 rebel group, M23 forces advanced from Kamanyola toward Uvira, a major town in South Kivu.",
+            "The broader Doha peace framework signed between Kinshasa and M23 remains nonbinding, with most key provisions — including a full ceasefire and prisoner exchanges — still unresolved.",
+            "Analysts say negotiations remain fragile and are likely to drag on through 2026 given mutual accusations of ceasefire violations."
+          ],
+          "digest": "DRC-M23 conflict: the presidents of Rwanda and DRC signed a Washington-brokered agreement in which Rwanda pledged to withdraw troops backing M23; days later M23 advanced from Kamanyola to Uvira, a major South Kivu town. Separately, Kinshasa and M23 signed a nonbinding Doha peace framework, but most substantive issues remain unresolved. Progress is slow on ceasefire and prisoner exchange provisions; both sides accuse each other of violations. Analysts expect the fragile process to drag into or through 2026.",
+          "source": "Critical Threats / The New Humanitarian · 2026",
+          "url": "https://www.criticalthreats.org/analysis/drc-m23-doha-peace-framework-a-long-road-ahead-africa-file-special-edition",
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "Finance & Markets",
+      "items": [
+        {
+          "headline": "Treasury threatens to cut R8bn from Johannesburg over an 'illegal' R10.3bn wage deal as the city warns of five days' cash left.",
+          "sentences": [
+            "Finance Minister Enoch Godongwana has threatened to withhold R8 billion in state funding from the City of Johannesburg over a R10.3 billion municipal wage deal he calls illegal and unaffordable, ordering mayor Dada Morero to halt its implementation.",
+            "Johannesburg faces an unfunded budget gap of about R2.1 billion (roughly $128 million) for the year starting 1 July, with Treasury saying the city's revenue projections are overstated against audited results.",
+            "News24 reported the city has just five days of cash on hand and is close to financial collapse, owing utilities hundreds of millions of rand and facing possible power cuts.",
+            "The wage deal commits the metro to pay a minimum R1.2bn by March 2026, R5bn-R6bn by July 2026, and R4.1bn by July 2027."
+          ],
+          "digest": "SA Finance Minister Enoch Godongwana has threatened to stop R8 billion in state transfers to the City of Johannesburg over a R10.3 billion wage agreement he deems illegally signed and unaffordable, directing Mayor Dada Morero to halt implementation, warning it could 'destroy the sustainability of the City of Johannesburg'. Wage deal schedule: minimum R1.2bn (max R2bn) by March 2026; minimum R5bn (max R6bn) by July 2026; R4.1bn by July 2027. Johannesburg begins the fiscal year (from 1 July) with an unfunded gap of about R2.1bn (~$128m), which Treasury attributes to the city overstating revenue projections versus audited outcomes. News24 reported the metro has roughly five days of cash on hand and is close to collapse — it owes hundreds of millions to state power and water utilities and faces possible power cuts; overexpenditure of about R3.9bn on employee costs, bulk electricity, inventory and operations was also cited. Joburg has so far dug in and continued with the wage deal despite Treasury warnings first issued in May 2026.",
+          "source": "Moneyweb / News24 · 2 Jul 2026",
+          "url": "https://www.moneyweb.co.za/news/south-africa/johannesburg-faces-r2-1bn-funding-gap-as-its-bills-mount/",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "The rand holds near 16.2-16.4 to the dollar as Middle East tensions and Fed uncertainty drive volatility.",
+          "sentences": [
+            "The rand has traded between roughly R16.22 and R16.44 to the US dollar in recent sessions, with the JSE FTSE All Share Index around 109,254 points after dipping nearly 1% on rand weakness and fading hopes of a lasting US-Iran peace deal.",
+            "The US Federal Reserve held rates at 4.25%-4.50% at its June meeting, signalling potential cuts later this year, as US unemployment eased to 4.2% in June.",
+            "Analysts say mining and energy shares remain the key swing factor for the JSE given ongoing Middle East volatility."
+          ],
+          "digest": "USD/ZAR traded near R16.22 (3 July) and as high as R16.44 in the prior week; the rand strengthened roughly 0.43% over the past month and 7.66% over 12 months per TradingEconomics data. JSE FTSE All Share Index near 109,254.71, down under 1% on rand weakness and fading US-Iran peace deal hopes. US Federal Reserve held rates at 4.25%-4.50% at its June 2026 meeting, signalled possible cuts later in the year; US unemployment fell to 4.2% in June (from 4.3%) per jobs data released 3 July. JSE weakness attributed largely to mining and energy shares amid Middle East uncertainty.",
+          "source": "FX Leaders / TradingEconomics · 1-3 Jul 2026",
+          "url": "https://www.fxleaders.com/news/2026/07/01/jse-ftse-all-share-dips-below-1-as-us-iran-tensions-weak-rand-hit-markets/",
+          "recent": true
+        },
+        {
+          "headline": "Gold hovers above $4,000 an ounce, far off January's record, as investors track the Fed and Middle East risk.",
+          "sentences": [
+            "Gold traded around $4,170-4,182 an ounce on 3 July, up more than 1% on the day and on track for its first weekly rise in five weeks, after June US nonfarm payrolls rose just 57,000 versus a forecast 110,000, with unemployment at 4.2%.",
+            "The move followed markets trimming Fed rate-hike odds for September to about 54% (from 66% pre-data), and remains well below the record $5,589/oz hit in late January before dipping under $4,000 in late June.",
+            "Silver jumped 2.9% to $62.77/oz, on track for a 6.7% weekly gain, while a softer dollar also supported bullion."
+          ],
+          "digest": "Gold traded near $4,170-4,182/oz on 3 July 2026, up over 1% on the day and set for a 2.3% weekly gain (first weekly rise in five weeks) after June US nonfarm payrolls rose only 57,000 versus a forecast 110,000-115,000, with unemployment at 4.2%. Markets trimmed Fed rate-hike odds for September to about 54% (from 66% pre-data) via CME FedWatch. Silver rose 2.9% to $62.77/oz, tracking a 6.7% weekly gain. Record high of $5,589/oz was hit 28 January 2026; price dipped below $4,000/oz in late June before recovering. World Gold Council's mid-year outlook, titled 'Point break', assesses the metal's further 2026 trajectory.",
+          "source": "CNBC / Fortune · 3 Jul 2026",
+          "url": "https://www.cnbc.com/2026/07/03/gold-heads-for-first-weekly-rise-in-five-on-easing-fed-rate-hike-bets.html",
+          "recent": true
+        },
+        {
+          "headline": "Oil trades in the high $60s as fading hopes for a lasting US-Iran deal keep markets on edge.",
+          "sentences": [
+            "US crude has traded in a range of roughly $67.93 to $71.84 a barrel heading into 6 July, with wider July forecasts spanning $51.99 to $76.79 depending on how Middle East tensions evolve.",
+            "Prices remain sensitive to developments around the fragile US-Iran ceasefire and the status of Strait of Hormuz shipping traffic, which has stayed 'steady' but not increased in recent days.",
+            "Volatility is also being driven by anticipation of Federal Reserve policy signals following the FOMC minutes."
+          ],
+          "digest": "WTI/US crude forecast range roughly $67.93-$71.84/barrel around 6 July 2026; broader July 2026 range estimated $51.99-$76.79 given geopolitical variables. Key drivers: Middle East conflict trajectory, fading hopes for a durable US-Iran peace deal, FOMC minutes and Fed policy signals. Strait of Hormuz shipping traffic described as 'steady' but not increasing, particularly on the southern Omani route, per maritime security monitoring.",
+          "source": "LiteFinance · Jul 2026",
+          "url": "https://www.litefinance.org/blog/analysts-opinions/oil-price-prediction-forecast/daily-and-weekly/",
+          "recent": true
+        },
+        {
+          "headline": "Wall Street closes out a record quarter as the Dow hits an all-time high heading into the July 4 holiday.",
+          "sentences": [
+            "US markets closed at fresh records on 2 July, with the Dow at an all-time high ahead of the Independence Day holiday, capping the strongest quarterly run since 2020.",
+            "The S&P 500 gained roughly 0.49% on 2 July, closing near 7,519 after ending the previous session at 7,483.24.",
+            "Chip stocks lagged even as broader indices advanced, with investors weighing the Fed's next moves against strong labour market data."
+          ],
+          "digest": "US stock market closed 3 July 2026 for Independence Day. Prior session (2 July): Dow closed at an all-time high; S&P 500 gained roughly 0.49%, building on 1 July's close of 7,483.24 (approximately 7,519 by 2 July close). The quarter was described as the strongest since 2020. Nasdaq and chip stocks lagged broader gains on 1 July amid chip-sector weakness. Jobs data released 3 July showed unemployment down to 4.2% from 4.3%.",
+          "source": "TheStreet · 2 Jul 2026",
+          "url": "https://www.thestreet.com/stock-market-today/stock-market-today-dow-jones-sp-500-nasdaq-updates-july-2-2026",
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "Businesses of Interest",
+      "items": [
+        {
+          "headline": "Naspers and Prosus post record annual results, crediting AI-driven ecosystem growth.",
+          "sentences": [
+            "Naspers and Prosus reported their best-ever financial year for FY2026, with Prosus revenue of $10.8 billion and core headline earnings up 14% to $3.6 billion.",
+            "CEO Fabricio Bloisi attributed the results to the group's AI ecosystem, with free cash flow rising from $1 billion to $1.5 billion and shares jumping over 4% on the news.",
+            "Naspers has cut its Tencent stake to about 23% (from 33.2% in 2018) to fund an ongoing open-ended share buyback, though Tencent remains the portfolio's cornerstone."
+          ],
+          "digest": "Naspers/Prosus FY2026 results: revenue $10.8bn, core headline earnings up 14% to $3.6bn (455 US cents/share vs 366 prior year); free cash flow up from $1bn to $1.5bn. CEO Fabricio Bloisi calls it the group's best-ever year, credited to its AI ecosystem; Prosus itself delivered over $7.3bn revenue and $1.1bn Ecosystem adjusted EBITDA. Naspers shares rose 4.33%, Prosus 3.51% on the day. Tencent stake reduced from 33.2% (2018) to roughly 23% via sales funding the buyback programme; Tencent remains the core holding.",
+          "source": "News24/ITWeb · 19 Jun 2026",
+          "url": "https://www.news24.com/business/companies/prosus-flags-hefty-profit-jump-20260619-0564",
+          "recent": true
+        },
+        {
+          "headline": "AngloGold Ashanti calls a 23 July shareholder vote on a $2 billion share buyback.",
+          "sentences": [
+            "AngloGold Ashanti published notice on 1 July for a 23 July general meeting in Colorado where shareholders will vote on a proposed $2 billion off-market share repurchase programme.",
+            "The record date for voting eligibility was set as 26 June; the board frames the buyback as disciplined capital allocation to lift per-share value, earnings and cash flow.",
+            "Separately, Freedom Broker initiated coverage with a Buy rating and $114 price target, citing the Sukari acquisition and a Nevada growth pipeline as reasons the stock sits at a 'strategic inflection point'."
+          ],
+          "digest": "AngloGold Ashanti (NYSE:AU, JSE:ANG) published notice of general meeting 1 July 2026 for a vote on a proposed $2.0bn off-market share repurchase programme; meeting set for 23 July 2026 at its HQ in Greenwood Village, Colorado. Record date 26 June 2026. Board describes the buyback as using excess liquidity within a disciplined capital allocation framework. Separately, Freedom Broker (26 June) initiated a Buy rating with a $114 target, citing the Sukari acquisition, an improved balance sheet and a Nevada growth pipeline.",
+          "source": "StockTitan/Business Wire · 1 Jul 2026",
+          "url": "https://www.stocktitan.net/news/AU/anglo-gold-ashanti-publishes-notice-of-general-meeting-in-relation-j2bnpfn1hspo.html",
+          "recent": true
+        },
+        {
+          "headline": "South Africa's PIC lifts its Valterra Platinum stake above 20% ahead of Q2 production results.",
+          "sentences": [
+            "The Public Investment Corporation has increased its beneficial interest in Valterra Platinum (formerly Anglo American Platinum) to nearly 20.07%, per a filing this week.",
+            "Valterra is due to publish second-quarter production results on 17 July; Q1 PGM production had risen 7% year-on-year to about 743,500 ounces, with refined production up 78% to 778,500 ounces.",
+            "Berenberg has upgraded the stock to Buy with a 7,100p target and RBC Capital lifted its target to 8,000p, while the company has cut 2026 capex guidance by up to R2 billion."
+          ],
+          "digest": "PIC (South Africa's Public Investment Corporation) raised its stake in Valterra Platinum to 20.07%, per a 3 July 2026 filing. Valterra (formerly Anglo American Platinum) is due to publish Q2 2026 production results on 17 July. Q1 2026: PGM production up 7% year-on-year to roughly 743,500oz; refined production up 78% to 778,500oz. Analyst moves: Berenberg upgraded to Buy with a 7,100 GBp target; RBC Capital raised its target to 8,000 GBp. Valterra established a R10bn domestic medium-term note programme with investment-grade ratings; it has cut 2026 capex guidance by up to R2bn via cost discipline.",
+          "source": "Mining Weekly · 3 Jul 2026",
+          "url": "https://www.miningweekly.com/article/pic-buys-more-valterra-shares-2026-07-03",
+          "recent": true
+        },
+        {
+          "headline": "MTN Fintech partners with Ant International to relaunch MoMo as a super-app, starting in Nigeria.",
+          "sentences": [
+            "MTN Group Fintech has struck a strategic partnership with China's Ant International to overhaul its MoMo mobile money platform into a super-app, launching in Nigeria next quarter.",
+            "The revamp promises stronger ecosystem integration via a mini-app platform, better fraud prevention and richer merchant and consumer engagement features for MoMo's 67.4 million active users across 14 African markets.",
+            "It comes as MTN Nigeria CEO Karl Toriola pushed back on xenophobic rhetoric, insisting MTN Nigeria is 'a Nigerian company through and through' with over 11 million Nigerians holding indirect stakes via pension funds."
+          ],
+          "digest": "MTN Group Fintech partnered with Ant International (global payments/fintech provider) to transform MoMo mobile money into a super-app; launch expected in Nigeria next quarter. Uses Ant's technology for a mini-app ecosystem, fraud prevention, faster transactions and richer merchant/consumer features across payments, savings, remittances, insurance and lending. MoMo has 67.4 million active users across 14 African markets. Separately, MTN named Jerry Soko permanent CEO of MTN Eswatini from 1 July, and MTN Group joined the SAMENA Telecommunications Council. MTN Nigeria CEO Karl Toriola said MTN Nigeria 'belongs as much to Nigerians' as to global investors, citing 11 million-plus Nigerians with indirect pension-fund stakes, amid xenophobia-related commentary.",
+          "source": "Mining Weekly/MTN Group · 26 Jun 2026",
+          "url": "https://www.miningweekly.com/article/mtn-group-fintech-enters-partnership-with-ant-international-to-advance-digital-transformation-2026-06-26",
+          "recent": true
+        },
+        {
+          "headline": "Shoprite's interim results show 7.1% revenue growth and a 34.6% surge in Sixty60 online sales.",
+          "sentences": [
+            "Shoprite Holdings' unaudited interim results for the 26 weeks to 28 December 2025 showed continuing-operations revenue up 7.1% to R138.85 billion and trading profit up 5.9% to R7.73 billion.",
+            "Diluted headline earnings per share from continuing operations rose 7.9% to 708.9 cents, with an interim dividend of 307 cents declared, up 7.7%.",
+            "Digital sales via the Sixty60 platform reached R11.9 billion, up 34.6%, while total assets grew to R136.96 billion from R125.76 billion a year earlier."
+          ],
+          "digest": "Shoprite Holdings (JSE:SHP) interim results, 26 weeks to 28 December 2025: continuing-operations revenue R138.85bn (+7.1%); trading profit R7.73bn (+5.9%); diluted HEPS from continuing operations 708.9c (+7.9%); interim dividend 307c (+7.7%). Sixty60 digital platform sales R11.9bn (+34.6%). Total assets R136.96bn (from R125.76bn); total equity attributable to owners R30.70bn (from R27.74bn). Market cap around R173.84bn, dividend yield 2.73% as of late June 2026. Group operates 3,478 stores across eight countries, Africa's largest food retailer.",
+          "source": "Shoprite Holdings/Moneyweb · 2026",
+          "url": "https://www.moneyweb.co.za/tools-and-data/click-a-company/SHP/",
+          "recent": true
+        },
+        {
+          "headline": "Gold Fields signals openness to further M&A as it lifts exploration spend and 2026 production guidance.",
+          "sentences": [
+            "CEO Mike Fraser says Gold Fields remains open to further mergers and acquisitions as it strengthens its portfolio and returns more cash to shareholders.",
+            "The company set 2026 production guidance at 2.4-2.6 million ounces with all-in sustaining costs of $1,800-2,000/oz, and lifted exploration spending 204% in 2025 to $298 million, driven largely by Canada.",
+            "Gold prices traded near $4,100/oz in early July after a disappointing June US jobs report, remaining well below earlier 2026 highs."
+          ],
+          "digest": "Gold Fields Limited (Sandton HQ; operations in South Africa, Ghana, Australia, Peru, Canada, Chile). CEO Mike Fraser: the company is open to further M&A, is lifting exploration spend, and is returning more cash to shareholders. 2026 guidance: production 2.4-2.6Moz; all-in sustaining costs $1,800-2,000/oz; all-in costs $2,075-2,300/oz. Exploration spending rose 204% in 2025 to $298m, mainly Canada activity. H1 2026 results scheduled 25 August 2026. Gold market context: prices around $4,000-4,100/oz in early July 2026, below record highs earlier in the year; broke above $4,100 on 2 July after weak June jobs data.",
+          "source": "Mining.com/Yahoo Finance · Jul 2026",
+          "url": "https://www.mining.com/gold-fields-open-to-further-ma-growth/",
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "Technology",
+      "items": [
+        {
+          "headline": "Google loses its final EU court appeal, making the €4.1 billion Android antitrust fine permanent.",
+          "sentences": [
+            "Europe's top court, the European Court of Justice, dismissed Google's appeal against the €4.1 billion (about $4.7 billion) fine for abusing Android's market dominance, ending an eight-year legal battle with no further right of appeal.",
+            "The European Commission had originally fined Google €4.34 billion in 2018 for using pre-installation deals with phone makers to favour its own apps; a lower court trimmed that to €4.1 billion in 2022.",
+            "The ruling is a major win for Brussels regulators and cements one of the largest antitrust penalties ever imposed on a technology company."
+          ],
+          "digest": "European Court of Justice dismissed Google's final appeal against the €4.1bn ($4.7bn) EU antitrust fine over Android, in a 2 July 2026 ruling. Decision is legally binding, no further appeal possible; ends an 8-year legal fight since the 2018 fine. Original 2018 penalty was €4.34bn for abusing Android dominance via pre-installation and exclusivity deals favouring Google's own apps; reduced to €4.1bn by a lower EU court in 2022. Marks a definitive win for the European Commission.",
+          "source": "Bloomberg/CNBC · 2 Jul 2026",
+          "url": "https://www.cnbc.com/2026/07/02/alphabet-google-android-eu-antitrust-fine-4-1-billion-euro-appeal.html",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "Microsoft commits $2.5 billion and 6,000 staff to a new unit embedding AI engineers inside client companies.",
+          "sentences": [
+            "Microsoft unveiled 'the Microsoft Frontier Company' on 2 July, a $2.5 billion, roughly 6,000-person operating unit that embeds engineers directly with enterprise clients to build, deploy and run AI systems on-site.",
+            "The unit is led by Rodrigo Kede Lima, former president of Microsoft Asia, and formalises 'forward-deployed engineering' practices Microsoft already runs with partners like Accenture and a five-year, $1 billion alliance with EY.",
+            "The move follows similar moves by Amazon, Anthropic and OpenAI, but Microsoft's dollar commitment is more than double Amazon's, announced two days earlier, intensifying competition to prove AI's enterprise return on investment."
+          ],
+          "digest": "Microsoft announced 'Microsoft Frontier Company' on 2 July 2026: a $2.5bn investment and roughly 6,000 engineers, industry specialists and salespeople embedded with enterprise clients to co-design, deploy and optimise AI systems. Announced by Commercial Business CEO Judson Althoff; unit led by Rodrigo Kede Lima (former president, Microsoft Asia). The model — sending technical staff on-site rather than selling standalone tools — builds on an existing Accenture practice and a $1bn, five-year EY alliance. Comes two days after Amazon's own AI deployment unit announcement; Anthropic and OpenAI have launched similar groups this year. Microsoft's dollar figure is more than double Amazon's.",
+          "source": "TechCrunch/CNBC · 2 Jul 2026",
+          "url": "https://techcrunch.com/2026/07/02/microsoft-launches-its-own-ai-deployment-company-with-2-5-billion-commitment/",
+          "recent": true
+        },
+        {
+          "headline": "Nvidia will let AI startups pay for chips with a share of future revenue instead of cash.",
+          "sentences": [
+            "Nvidia detailed a new revenue-sharing programme in a 1 July blog post, letting startups access its GPUs now and pay later via a cut of future revenue rather than upfront cash.",
+            "Two initial partners can tap more than 200,000 GPUs between them, including capacity from an upcoming data centre in Batam, Indonesia.",
+            "The move comes as Morgan Stanley projects Big Tech's 2026 AI capital spending will top $800 billion, potentially reaching $1.1 trillion in 2027 — a sum rivalling the US defence budget."
+          ],
+          "digest": "Nvidia announced (1 July blog post) a revenue-sharing scheme: AI startups get chip access now, pay via a share of future revenue instead of upfront cash. Two initial partners collectively offered access to more than 200,000 GPUs, including via a planned Batam, Indonesia data centre. Context: Morgan Stanley estimates Big Tech AI capex will exceed $800bn in 2026, potentially $1.1 trillion in 2027 — comparable to the US defence budget. Reflects growing capital intensity and financing innovation across the AI compute supply chain as chip production remains a binding constraint on buildout pace.",
+          "source": "CNBC · 2 Jul 2026",
+          "url": "https://www.cnbc.com/2026/07/02/nvidia-plans-to-offer-start-up-customers-access-to-revenue-sharing-deals.html",
+          "recent": true
+        },
+        {
+          "headline": "Meta is building a cloud business, Meta Compute, to sell its spare AI computing power.",
+          "sentences": [
+            "Bloomberg reported on 1 July that Meta is building 'Meta Compute', a new cloud infrastructure unit to sell excess AI computing capacity to outside customers, putting it in direct competition with AWS, Azure and Google Cloud.",
+            "The unit, led by infrastructure chief Santosh Janardhan, Meta Superintelligence Labs' Daniel Gross and president Dina Powell McCormick, could run either a 'bare metal' model like SpaceX's compute rentals or a fuller platform akin to AWS Bedrock.",
+            "The news sent AI-compute-linked stocks tumbling globally, as investors read it as a signal of overcapacity in AI data centre buildouts."
+          ],
+          "digest": "Bloomberg reported 1 July 2026 that Meta is developing 'Meta Compute', a cloud unit selling spare AI compute to external customers, competing with AWS, Microsoft Azure and Google Cloud. Led by infrastructure head Santosh Janardhan, Meta Superintelligence Labs leader Daniel Gross and president Dina Powell McCormick. Could adopt a 'bare metal' model (customers bring their own software, like SpaceX renting to Anthropic) or a fuller cloud platform akin to AWS Bedrock. The news triggered a global sell-off in AI-compute-related stocks on overcapacity concerns.",
+          "source": "TechCrunch/Bloomberg · 1 Jul 2026",
+          "url": "https://techcrunch.com/2026/07/01/meta-like-spacex-looks-to-turn-excess-ai-compute-into-cash/",
+          "recent": true
+        },
+        {
+          "headline": "Tech stocks lead a global market slide as chip shares tumble on overcapacity fears.",
+          "sentences": [
+            "The Nasdaq 100 closed down 1.54% while the equal-weight S&P 500 hit a record high, showing tech alone is dragging the broader index down; the Philadelphia semiconductor index fell 6.27%.",
+            "Asian markets were hit hardest, with South Korea's KOSPI down 7.89% and Japan's Nikkei down 2.47%, while European indices held up better.",
+            "Deutsche Bank strategists pointed to renewed weakness in chip stocks as the 'main culprit' behind the tech-led selloff."
+          ],
+          "digest": "Global tech stock selloff reported 2 July 2026. Nasdaq 100 down 1.54% in the prior close; equal-weight S&P 500 hit a record high the same day, showing the decline concentrated in the Magnificent Seven/tech. Philadelphia semiconductor index down 6.27%. Asia: KOSPI -7.89%, Nikkei 225 -2.47%, CSI 300 -2.96%, Nifty 50 +0.52%. Europe: Stoxx 600 +0.31%, FTSE 100 +0.5%. Brent crude down to $70/barrel from $72. Deutsche Bank's Henry Allen cited the chip stock slide as the main driver.",
+          "source": "Fortune · 2 Jul 2026",
+          "url": "https://fortune.com/2026/07/02/sam-altman-new-world-order-ai-openai-google-anthropic/",
+          "recent": true
+        },
+        {
+          "headline": "xAI says its Grok Imagine image-and-video generation feature is complete as user numbers surge.",
+          "sentences": [
+            "Elon Musk announced on 5 July that development of Grok Imagine, xAI's image and video generation tool, is complete, pushing Grok further into multimodal territory.",
+            "SpaceX's IPO filing disclosed Grok's monthly active users hit roughly 117 million as of March 2026, up sharply from 35 million in December 2025.",
+            "xAI also made its Speech-to-Text API generally available in 25 languages and expanded its Batch API to cover image and video generation, while striking a distribution partnership with Databricks."
+          ],
+          "digest": "Elon Musk announced 5 July 2026 that Grok Imagine (image/video generation) is feature-complete. SpaceX's IPO filing disclosed Grok monthly active users at roughly 117 million as of March 2026, up from 35 million in December 2025 and roughly 60 million in January 2026. xAI's Speech-to-Text API is now generally available in 25 languages, batch and streaming modes. Batch API expanded to support image generation, image editing and video generation alongside chat completions. A Databricks partnership makes Grok available on Databricks' governed model platform alongside other frontier and open-source models.",
+          "source": "xAI/Databricks · 5 Jul 2026",
+          "url": "https://x.ai/news",
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "Artificial Intelligence · Frontier & Sub-frontier",
+      "items": [
+        {
+          "headline": "The US lifts export controls on Anthropic's most powerful models after a two-week standoff.",
+          "sentences": [
+            "Anthropic said it will restore access to Claude Fable 5 and Mythos 5 after the US Commerce Department removed export controls that had blocked foreign access to the models.",
+            "Commerce Secretary Howard Lutnick said his department worked closely with Anthropic over two weeks to approve Fable 5 and strengthen US AI leadership, in exchange for Anthropic agreeing to proactively flag security risks and malicious activity to the government.",
+            "The resolution settles a standoff that began when Washington first imposed the restrictions, leaving Anthropic and the administration in what reporting describes as a fragile truce."
+          ],
+          "digest": "Anthropic announced on 30 June/1 July 2026 it would restore access to Claude Fable 5 and Mythos 5 from 1 July after the US Commerce Department lifted export controls. The standoff had lasted about two weeks. Commerce Secretary Howard Lutnick said the government coordinated with Anthropic to analyse and approve Fable 5, strengthening America's leadership in AI. Anthropic agreed to proactively detect and address security risks, work with government on standards for future models, and report malicious activity. The episode is described as leaving the company and the administration in a fragile truce. Anthropic thanked users for their patience and everyone who worked with it on redeploying the models.",
+          "source": "Al Jazeera/Fortune · 1 Jul 2026",
+          "url": "https://www.aljazeera.com/economy/2026/7/1/us-lifts-restrictions-on-powerful-ai-models-fable-mythos-anthropic-says",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "Sam Altman proposes a global AI governance forum as OpenAI loses ground to Google and Anthropic.",
+          "sentences": [
+            "In a Financial Times op-ed, OpenAI's Sam Altman called for a US-led international forum to set AI safety standards, assess risks, and govern frontier labs — modelled on aviation safety bodies, global financial standards and the IAEA.",
+            "The proposal lands as OpenAI reportedly offers the US government a 5% equity stake (valued at about $42.6 billion) in a vehicle modelled on the Alaska Permanent Fund, and as it confidentially prepares to file for a possible September 2026 IPO at a $730 billion valuation.",
+            "Anthropic has overtaken OpenAI in self-reported annualised revenue ($47 billion projected versus OpenAI's $25-33 billion) and business subscriptions, and ChatGPT's share of generative-AI web traffic fell below a majority for the first time in May."
+          ],
+          "digest": "Sam Altman's Financial Times op-ed (reported 2 July 2026) proposed a US-led global AI governance forum: sets standards, provides risk and capability analysis, governs labs, guards against unsafe competitive racing; cites aviation safety, global financial standards and the IAEA as models. Context: OpenAI has reportedly proposed giving the US government a 5% equity stake (around $42.6bn at its current $730bn private valuation), alongside similar stakes from other labs pooled into an Alaska Permanent Fund-style vehicle. OpenAI is reportedly preparing a confidential IPO filing, with a possible listing as soon as September 2026. Competitive data: Anthropic projects $47bn annualised revenue, aiming to be profitable by 2029, a year ahead of OpenAI's own target; OpenAI's own disclosed run-rate is $25-33bn. Anthropic overtook OpenAI in business subscriptions in May; ChatGPT's share of gen-AI web traffic fell below 50% for the first time in May.",
+          "source": "Fortune/Financial Times · 2 Jul 2026",
+          "url": "https://fortune.com/2026/07/02/sam-altman-new-world-order-ai-openai-google-anthropic/",
+          "recent": true
+        },
+        {
+          "headline": "Anthropic launches Claude Sonnet 5, its most agentic mid-size model yet.",
+          "sentences": [
+            "Anthropic released Claude Sonnet 5 on 30 June, a midsize model built for autonomous agentic tasks — planning, using browsers and terminals, and completing work with near-Opus 4.8 performance at significantly lower cost.",
+            "It is designed to let enterprises run agentic workloads more cheaply than with larger frontier models, as Anthropic pushes deeper into the enterprise deployment race against OpenAI and Microsoft."
+          ],
+          "digest": "Anthropic released Claude Sonnet 5 on 30 June 2026: a midsize, most-agentic-yet model that can autonomously plan, use tools (browsers, terminals), and complete agentic workloads with near-Opus 4.8 performance at markedly lower cost. Positioned for cost-efficient enterprise agentic deployment amid a broader industry shift from raw capability spending toward efficiency.",
+          "source": "Anthropic/CNBC · 30 Jun 2026",
+          "url": "https://www.cnbc.com/2026/06/26/openai-anthropic-new-ai-spending-reality-as-users-shift-to-efficiency.html",
+          "recent": true
+        },
+        {
+          "headline": "Anthropic explores building a custom AI chip with Samsung Electronics.",
+          "sentences": [
+            "Anthropic has begun preliminary talks with Samsung Electronics to manufacture a custom AI accelerator chip, and has hired specialised silicon engineers, though specifications are still being defined.",
+            "The move mirrors similar custom-silicon pushes by OpenAI, Google and Amazon as frontier labs seek to reduce reliance on Nvidia and control compute costs."
+          ],
+          "digest": "Anthropic is in preliminary discussions with Samsung Electronics to manufacture a custom AI accelerator chip, reported in early July 2026. Anthropic has hired specialised silicon engineers; chip specifications are still being defined, with no firm commercial timeline. Part of a broader frontier-lab trend toward custom silicon to reduce Nvidia dependency and manage compute costs.",
+          "source": "Tech industry reporting · Jul 2026",
+          "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-june-2026/",
+          "recent": true
+        },
+        {
+          "headline": "Meta's Zuckerberg admits AI agents are progressing slower than expected, as the Meta Compute plan emerges.",
+          "sentences": [
+            "At an internal town hall on 2 July, Mark Zuckerberg told staff that agentic AI development 'hasn't really accelerated' over the last four months as hoped, and that Meta's restructuring bets 'haven't come to fruition yet'.",
+            "It comes as Meta's chief AI officer Alexandr Wang reportedly told a closed briefing that Meta's in-training model, codenamed Watermelon, now matches GPT-5.5 on current evaluations while using an order of magnitude more compute than its predecessor.",
+            "Meta's first Superintelligence Labs model, Muse Spark (formerly Avocado), launched publicly earlier this year under Wang's leadership."
+          ],
+          "digest": "Mark Zuckerberg, at an internal town hall on 2 July 2026, told staff AI agent progress 'hasn't really accelerated' over the past four months as expected, and that restructuring bets 'haven't come to fruition yet'. Separately, Meta chief AI officer Alexandr Wang reportedly told a closed briefing that the in-training model codenamed Watermelon matches GPT-5.5 on current evaluations, using an order of magnitude more compute than the prior Meta frontier model. Meta Superintelligence Labs' first public model, Muse Spark (internally Avocado), launched 8 April 2026 under Wang.",
+          "source": "TechCrunch/Reuters · 2 Jul 2026",
+          "url": "https://techcrunch.com/2026/07/02/mark-zuckerberg-tells-staff-that-ai-agents-havent-progressed-as-quickly-as-hed-hoped/",
+          "recent": true
+        },
+        {
+          "headline": "UN Global Dialogue on AI Governance opens in Geneva as the world debates how to regulate frontier AI.",
+          "sentences": [
+            "The UN's Global Dialogue on AI Governance began in Geneva on 6 July, bringing member states together to discuss international approaches to managing frontier AI technology.",
+            "The UN frames the stakes as whether AI narrows or widens global inequalities, depending on how quickly governance can keep pace with the technology's rapid deployment across science, healthcare, education and economies."
+          ],
+          "digest": "UN Global Dialogue on AI Governance opened in Geneva on 6 July 2026. Member states are discussing international governance approaches for frontier AI. UN framing: AI is already reshaping science, healthcare, education and economies; whether it narrows or widens global inequality depends on the pace of governance versus the pace of innovation.",
+          "source": "UN News · 6 Jul 2026",
+          "url": "https://news.un.org/en/story/2026/07/1167848",
+          "ahead": true,
+          "recent": true
+        },
+        {
+          "headline": "Mistral pushes past $400 million in annualised revenue as Europe's AI champion gains enterprise traction.",
+          "sentences": [
+            "Mistral AI's annualised run-rate revenue has passed $400 million, with CEO Arthur Mensch saying the company should exceed €1 billion in revenue during 2026.",
+            "The French lab is gaining ground in European enterprise deployments, where data-sovereignty and regulatory concerns make it an easier sell than US-based frontier labs."
+          ],
+          "digest": "Mistral AI (France): annualised run-rate revenue north of $400m as of early 2026; CEO Arthur Mensch says the company should exceed €1bn in revenue during 2026. Positioned as an easier enterprise choice in Europe versus US labs, citing data sovereignty and regulatory comfort. Part of a broader open-weight competitive landscape alongside DeepSeek, Qwen and Llama, which rival proprietary models on many benchmarks while offering self-hosting and fine-tuning flexibility.",
+          "source": "Industry analysis (Bismarck Analysis) · 2026",
+          "url": "https://brief.bismarckanalysis.com/p/ai-2026-mistral-will-rise-as-compute",
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "Opinion & Ideas",
+      "items": [
+        {
+          "headline": "A Haaretz columnist argues Israel's Iran war has become its own Icarus moment.",
+          "sentences": [
+            "The piece argues that the US-Israel special relationship is fraying and, with it, the entire strategic approach Prime Minister Netanyahu has taken toward Iran.",
+            "It contends Israel flew too close to the sun by over-relying on military escalation and US backing, and now faces the consequences as Washington pursues its own separate track with Tehran.",
+            "The column is sharply critical of Netanyahu's handling of the conflict and warns of strategic overreach."
+          ],
+          "digest": "Haaretz opinion (2 July 2026): argues the Iran war has become Israel's Icarus moment — the US-Israel special relationship is 'melting', undermining Netanyahu's entire Iran strategy. Uses the Icarus myth to critique over-reliance on military escalation and assumed unconditional US backing. Comes amid reports of direct US-Iran negotiations in Doha and an Israeli source calling a Netanyahu claim about Iranian nuclear weapons a 'complete lie'.",
+          "source": "Haaretz · 2 Jul 2026",
+          "url": "https://www.haaretz.com/opinion/2026-07-02/ty-article-opinion/.premium/the-iran-war-has-become-israels-icarus-moment/0000019f-2287-de55-a5bf-2aa731430000",
+          "lean": "Left"
+        },
+        {
+          "headline": "Douglas Murray defends Nigel Farage against a wave of scrutiny over undisclosed crypto gifts.",
+          "sentences": [
+            "Writing in The Spectator, Douglas Murray argues Farage has done nothing wrong regarding the videos and disclosures at the centre of the row, and that critics will keep digging regardless.",
+            "The controversy involves allegations Farage failed to disclose gifts and payments from crypto financier George Cottrell and a prior £5 million payment from Thailand-based crypto billionaire Christopher Harborne.",
+            "Murray's defence comes as parliament's standards watchdog investigates Farage, with a potential suspension and by-election among the risks if it rules against him."
+          ],
+          "digest": "Douglas Murray, writing in The Spectator (early July 2026), defends Nigel Farage, saying he has done nothing wrong in the videos at issue and predicting critics will keep digging regardless. Underlying story: the Sunday Times reported Farage failed to disclose gifts and payments from crypto financier George Cottrell, previously indicted by US authorities; the Guardian earlier reported a separate £5m payment from Thailand-based crypto billionaire Christopher Harborne in 2024. Reform Treasury spokesman Robert Jenrick says no rules were broken and calls the gifts purely personal. Parliament's standards watchdog is investigating; an adverse finding could trigger suspension and a by-election. Reform UK currently leads national polls despite holding only 8 of 650 Commons seats.",
+          "source": "The Spectator · early Jul 2026",
+          "url": "https://www.cnn.com/2026/07/05/uk/nigel-farage-reform-finances-trouble-intl",
+          "lean": "Right"
+        },
+        {
+          "headline": "A Wall Street Journal op-ed warns Washington is preparing for the wrong kind of AI job disruption.",
+          "sentences": [
+            "Economist Stephen Lewarne argues that AI taking over some tasks doesn't render workers unemployable, and that government risks spending billions preparing for a mass-unemployment shock that is unlikely to arrive.",
+            "He argues the real challenge is redesigning how workers gain skills and good judgment as work is reorganised, not replaced outright.",
+            "Lewarne warns the danger is government overreacting where it shouldn't and neglecting where it should genuinely help."
+          ],
+          "digest": "Stephen Lewarne (economist, Franciscan University), in a Wall Street Journal opinion piece, argues Washington is bracing for an AI employment shock unlikely to arrive and risks spending billions solving the wrong problem. AI is more likely to reorganise work, boost productivity and expand opportunity than cause mass unemployment, if policymakers respond with clarity rather than panic. The central challenge is redesigning mechanisms for skills acquisition, not preventing job loss per se. Quote: 'The danger isn't that AI will eliminate work faster than society can adapt. It is that governments will intervene where they shouldn't and neglect where they should help.' A free-market framing that counters more alarmist AI-jobs narratives, including a June 2026 US payrolls report showing just 57,000 jobs added.",
+          "source": "Wall Street Journal · 2026",
+          "url": "https://www.magzter.com/stories/newspaper/The-Wall-Street-Journal/WERE-PLANNING-FOR-THE-WRONG-AI-JOB-DISRUPTION",
+          "lean": "Right"
+        },
+        {
+          "headline": "A Washington Post column argues centrist Democrats must actively fight the DSA's takeover of the party.",
+          "sentences": [
+            "Third Way's Jon Cowan and Matt Bennett argue the far left is poised to take over the Democratic Party unless mainstream Democrats organise to stop it.",
+            "They note DSA membership has passed 100,000 and its candidates have beaten establishment Democrats in major primaries, including in New York City and Colorado, roughly doubling DSA's congressional ranks this cycle.",
+            "The authors warn the party wrongly assumed the socialist movement launched by Bernie Sanders a decade ago would simply fade away."
+          ],
+          "digest": "Jon Cowan (president) and Matt Bennett (EVP), Third Way, in a Washington Post opinion piece titled 'Democrats should fight the DSA': the far left is poised to take over the Democratic Party absent organised centrist pushback. DSA membership now exceeds 100,000; DSA-backed candidates have won major local elections and defeated mainstream Democrats in congressional primaries in New York City and Colorado. 2026 primary wins alone roughly double DSA's congressional membership. The authors trace the movement to Bernie Sanders's presidential run a decade ago; the party had hoped it would fade, and it hasn't.",
+          "source": "Washington Post · 1 Jul 2026",
+          "url": "https://www.washingtonpost.com/opinions/2026/07/01/democrats-should-fight-dsa/",
+          "lean": "Centre"
+        },
+        {
+          "headline": "Marc Thiessen argues the nationalist right's 'blood and soil' rhetoric rejects American exceptionalism.",
+          "sentences": [
+            "The Washington Post columnist and former Bush speechwriter argues that right-wing nationalists who define America by 'shared ancestry, shared soil, shared history and shared culture' rather than its founding ideals have more in common with the left than they admit.",
+            "Thiessen contends this ancestry-based nationalism undercuts the Declaration of Independence's universalist claims, which he sees as the true source of American identity and exceptionalism."
+          ],
+          "digest": "Marc A. Thiessen, in the Washington Post, argues that right-wing 'blood and soil' nationalists reject American exceptionalism. He contends nationalists who claim America is defined by shared ancestry, soil, history and culture, rather than the Declaration's ideals, have more in common with the left than they'd admit. Thiessen is an AEI fellow and former chief speechwriter for George W. Bush. The piece is a conservative, pro-exceptionalism critique of the populist nationalist right.",
+          "source": "Washington Post · 2 Jul 2026",
+          "url": "https://www.washingtonpost.com/opinions/2026/07/02/right-wing-blood-and-soil-nationalists-reject-american-exceptionalism/",
+          "lean": "Right"
+        },
+        {
+          "headline": "A Washington Post column argues the Supreme Court's transgender sports rulings backfired on the activists who pushed the cases.",
+          "sentences": [
+            "The column argues that even many LGBTQ activists recognised the legal effort behind the West Virginia and Idaho trans-athlete sports bans was likely doomed before the Court ruled.",
+            "It frames the Court's rulings upholding the state bans as a strategic miscalculation by advocates who brought cases that hardened, rather than advanced, the legal landscape for transgender rights."
+          ],
+          "digest": "Washington Post opinion (5 July 2026) discusses West Virginia v. B.P.J. and Little v. Hecox, in which the Supreme Court upheld state laws in West Virginia and Idaho barring transgender women and girls from women's school sports. Argues even many LGBTQ activists recognised the litigation strategy was likely to fail, and that bringing these cases to the Court backfired strategically, capping a year of setbacks for transgender rights advocates.",
+          "source": "Washington Post · 5 Jul 2026",
+          "url": "https://www.washingtonpost.com/opinions/2026/07/05/supreme-court-transgender-rulings-backfired-activists/",
+          "lean": "Centre"
+        }
+      ]
+    },
+    {
+      "label": "Science · Research · Space",
+      "items": [
+        {
+          "headline": "A private spacecraft is racing to grapple NASA's dying Swift telescope before it falls from orbit, but a rocket glitch has stalled the launch.",
+          "sentences": [
+            "NASA's Swift Boost mission — sending Katalyst Space Technologies' robotic LINK spacecraft to grab the 20-year-old Neil Gehrels Swift Observatory and tow it to a safer orbit — was aborted mid-flight on 2 July after Northrop Grumman's air-launched Pegasus XL rocket suffered a launch vehicle issue after being dropped from its Stargazer carrier jet.",
+            "A new launch date is being determined after two earlier weather delays; this is meant to be the historic Pegasus rocket's final flight.",
+            "Swift's orbit has dipped dangerously low as solar activity increases atmospheric drag, and the $500 million observatory was never designed to be serviced or to raise its own orbit.",
+            "If it succeeds, LINK's three robotic arms will grapple Swift and use ion thrusters to lift the pair back toward Swift's original 600km altitude over several months — the first time a private craft will have docked with a non-cooperative US government satellite, at a total mission cost of $30 million."
+          ],
+          "digest": "NASA's Swift Boost mission aims to save the Neil Gehrels Swift Observatory (launched 2004, $500m, gamma-ray burst research) from atmospheric reentry by having Katalyst Space Technologies' LINK satellite grapple it and boost its orbit using ion thrusters back to roughly 600km. LINK (three robotic arms) launched aboard Northrop Grumman's Pegasus XL rocket, air-dropped from the L-1011 Stargazer aircraft — the rocket's final flight. On 2 July 2026, a launch vehicle issue after Stargazer's takeoff prevented Pegasus deployment; NASA is reviewing data for a new launch date, following two prior weather delays. Once deployed, LINK will spend two to three weeks assessing the optimal grapple point before docking — the first-ever attempt by a commercial craft to capture an uncrewed government satellite not built for servicing. NASA selected Katalyst in September 2025, giving under a year for design, build and test. Total mission cost is $30 million; NASA says the mission is cheaper than replacing Swift's unique capabilities.",
+          "source": "Space.com · 2 Jul 2026",
+          "url": "https://www.space.com/space-exploration/launches-spacecraft/nasa-to-launch-ambitious-mission-to-save-a-space-telescope-from-burning-up-in-earths-atmosphere",
+          "breaking": true,
+          "recent": true
+        },
+        {
+          "headline": "A newly discovered distant solar system object is deepening rather than resolving the decade-long mystery of whether a hidden Planet Nine exists.",
+          "sentences": [
+            "The sednoid 2023 KQ14 ('Ammonite'), found by Japan's Subaru Telescope, has a stable elliptical orbit that weakens the original clustering evidence Caltech's Konstantin Batygin and Mike Brown used in 2016 to argue for a hidden ninth planet beyond Neptune.",
+            "It is the fourth sednoid found with an unexpectedly stable orbit, suggesting any Planet Nine would have to lie farther than 500 astronomical units from the Sun to avoid disturbing these objects.",
+            "The Vera C. Rubin Observatory, issuing alerts since late February 2026, is expected to deliver a direct observational test of the hypothesis 'starting this summer', according to Batygin."
+          ],
+          "digest": "Planet Nine was proposed in 2016 by Batygin and Brown based on unusual clustered orbits of Kuiper Belt objects. Candidate object 2017 OF201 (700km wide, highly elliptical orbit) had supported the theory. But 2023 KQ14, dubbed 'Ammonite', discovered via Japan's Subaru telescope, is a sednoid with a stabler orbit than 2017 OF201, implying no large undiscovered planet is significantly perturbing it — the fourth such stable sednoid found, following Sedna and 2012 VP113. Skeptics argue there isn't enough orbital data yet, since gravitational effects need tens of thousands of years to detect, and propose alternatives like a debris ring or primordial black hole. The Vera Rubin Observatory, active since February 2026, is expected to provide a 'direct test' of all lines of evidence this summer, per Batygin. Brown has called Planet Nine's non-existence 'very unlikely' given the lack of alternative explanations.",
+          "source": "ScienceDaily (The Conversation) · 8 Jun 2026",
+          "url": "https://www.sciencedaily.com/releases/2026/06/260608040009.htm",
+          "recent": true
+        },
+        {
+          "headline": "Paleontologists have found the southernmost fossils yet of Purgatorius, the shrew-sized mammal considered the earliest known relative of all primates including humans.",
+          "sentences": [
+            "Tiny teeth recovered from Colorado's Denver Basin — smaller than a fingertip — push the known range of Purgatorius far south of its previously known territory in Montana and Canada.",
+            "Lead author Dr Stephen Chester (Brooklyn College/CUNY) says the find suggests archaic primates originated in the north and spread southward, diversifying soon after the asteroid impact that ended the Cretaceous 65.9 million years ago.",
+            "Researchers used intensive screen-washing of sediment, funded by a nearly $3 million NSF grant, to recover the fossils, and co-author Dr Jordan Crowell says the teeth's unique features may even represent a new, still-unnamed species."
+          ],
+          "digest": "Purgatorius, a shrew-sized, tree-dwelling mammal that appeared almost immediately after the dinosaur-ending asteroid impact 65.9 million years ago, is the oldest known archaic primate. For decades its fossils were found only in Montana and southwestern Canada. A study led by Dr Stephen Chester (Brooklyn College/CUNY) with the Denver Museum of Nature & Science reports the southernmost Purgatorius fossils yet, from Corral Bluffs in Colorado's Denver Basin. Using intensive screen-washing (funded by a roughly $3 million NSF grant), researchers recovered tiny Purgatorius tooth fossils. Postdoctoral fellow Dr Jordan Crowell says the teeth have a unique feature combination that might represent a new species. The find highlights that traditional surface-collecting methods, used for 150 years, miss small fossils, and that sampling bias — not real absence — likely explained the earlier north-south gap.",
+          "source": "ScienceDaily (Taylor & Francis Group) · 30 Jun 2026",
+          "url": "https://www.sciencedaily.com/releases/2026/06/260621031238.htm",
+          "recent": true
+        },
+        {
+          "headline": "Astronomers have detected supernova remnants in a nearby galaxy flaring and flickering in X-rays long after they should have faded.",
+          "sentences": [
+            "NASA's Chandra X-ray Observatory caught dozens of supernova remnants behaving as though 'refusing to die', offering new insight into the aftermath of stellar explosions.",
+            "Separately, W. M. Keck Observatory astronomers in Hawaii have identified a third known galaxy that appears to lack dark matter, part of an unusual linear structure thought to have formed in a violent galactic collision."
+          ],
+          "digest": "NASA's Chandra X-ray Observatory observed dozens of supernova remnants in a nearby galaxy exhibiting ongoing flaring and flickering in X-ray emission well beyond the timescale typically expected, prompting researchers to investigate why these remnants persist. Separately, astronomers using the W. M. Keck Observatory on Maunakea, Hawai'i, discovered a third galaxy that appears to almost entirely lack dark matter, situated within an unusual linear structure believed to have formed during a violent collision between galaxies — a finding that challenges standard assumptions about how dark matter is distributed in galaxy formation.",
+          "source": "Space.com / NASA · Jun 2026",
+          "url": "https://www.space.com/",
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "Physics & Biology",
+      "items": [
+        {
+          "headline": "Physicists have extended the lifetime of magnons, the magnetic waves that could shrink quantum computers to the size of a coin, by nearly a hundredfold.",
+          "sentences": [
+            "A University of Vienna-led team headed by Andrii Chumak stretched magnon lifetimes from a few hundred nanoseconds to as long as 18 microseconds, approaching the performance of today's superconducting qubits.",
+            "The breakthrough combined short-wavelength magnons — naturally less sensitive to surface defects — with ultra-pure yttrium iron garnet spheres cooled to 30 millikelvin.",
+            "Crucially, the team found magnon lifetime is limited by material purity rather than any law of physics, meaning further gains depend on better manufacturing, and researchers say magnons could eventually link hundreds of qubits as a 'quantum bus'.",
+            "The work, carried out by doctoral researcher Rostyslav Serha with collaborators in the US, Germany and Ukraine, was published in Science Advances."
+          ],
+          "digest": "Magnons — tiny magnetic waves in magnetic solids that can shrink to nanometre wavelengths — have long been considered promising quantum information carriers but were limited to lifetimes of a few hundred nanoseconds. A team led by Andrii Chumak (University of Vienna), with US, German and Ukrainian collaborators, extended magnon lifetimes nearly a hundredfold to up to 18 microseconds. The method combined exciting short-wavelength magnons (less sensitive to crystal surface defects) with cooling ultra-pure yttrium iron garnet spheres to 30 millikelvin. Testing spheres of different purity showed lifetime scales with purity, showing the limit is materials science, not physics. Longer-lived magnons could serve as quantum memory, low-loss on-chip communication channels, and a 'quantum bus' linking hundreds of qubits, and because magnon circuits can be as small as smartphone chips, could enable quantum computers the size of a one-cent coin. Lead researcher was PhD candidate Rostyslav Serha. Published in Science Advances.",
+          "source": "ScienceDaily (University of Vienna) · 2 Jul 2026",
+          "url": "https://www.sciencedaily.com/releases/2026/06/260626030431.htm",
+          "recent": true
+        },
+        {
+          "headline": "Researchers have found sea anemones fight viruses using a protein that works by suppressing immune responses rather than activating them, inverting the human antiviral playbook.",
+          "sentences": [
+            "The protein, CARDIB, closely resembles the human MAVS protein that activates antiviral defenses during RNA virus infection, but does the opposite job.",
+            "Using CRISPR to delete CARDIB from sea anemones, researchers led by PhD candidate Ton Sharoni and Professor Yehu Moran at the Hebrew University of Jerusalem found the animals became far more vulnerable to viral infection, showing the suppressive protein is essential for effective defense.",
+            "Published in Nature Ecology & Evolution, the finding challenges assumptions about how antiviral immune systems evolved."
+          ],
+          "digest": "Researchers led by PhD candidate Ton Sharoni and Professor Yehu Moran (Hebrew University of Jerusalem), with the University of North Carolina at Charlotte, identified CARDIB in sea anemones, structurally similar to the human MAVS protein that triggers antiviral immune responses in vertebrates. Unlike MAVS, CARDIB normally suppresses antiviral defenses rather than activating them. Using CRISPR to remove CARDIB and exposing anemones to viruses, the team found the anemones became significantly more vulnerable to infection, showing this suppressive protein is essential for effective antiviral protection. The discovery reveals a completely different evolutionary solution to fighting viruses than the one used by humans and other vertebrates. Published in Nature Ecology & Evolution.",
+          "source": "ScienceDaily · 30 Jun 2026",
+          "url": "https://www.sciencedaily.com/releases/2026/06/260630020534.htm",
+          "recent": true
+        },
+        {
+          "headline": "Scientists have solved a decades-old puzzle over whether water becomes more chemically reactive when squeezed into nanoscale spaces.",
+          "sentences": [
+            "New research shows nanoscale confinement itself does not make water more reactive; instead, reactivity changes only when the confining material chemically interacts with the water.",
+            "In hexagonal boron nitride (hBN), hydroxide ions formed at droplet edges bond to the surrounding material, stabilizing the ions and boosting water splitting — an effect absent in chemically inert graphene.",
+            "The team says chemical potential, combined with interfacial interactions, explains previously contradictory results across different confinement studies."
+          ],
+          "digest": "A long-standing open question in physical chemistry asked whether water confined in nanoscale gaps a few molecules wide becomes intrinsically more or less chemically reactive. Cavendish Laboratory (Cambridge) researchers found confinement alone does not alter water's intrinsic reactivity; the confining material's chemistry determines the outcome. In nanometre-scale water droplets encapsulated in hexagonal boron nitride, hydroxide ions formed at droplet edges chemically bond to the surface, stabilizing the ions and lowering the energy cost of water self-dissociation. This effect was absent with graphene, whose chemically inert surface doesn't participate. The team's framework — chemical potential plus interfacial interactions — reconciles previously contradictory findings across earlier confinement studies. Published in Science Advances.",
+          "source": "Cavendish Laboratory / EurekAlert · 2026",
+          "url": "https://www.phy.cam.ac.uk/news/new-research-reveals-what-really-controls-water-chemistry-in-nanoscale-spaces/",
+          "recent": true
+        },
+        {
+          "headline": "Researchers say some people's brains resist Alzheimer's despite carrying its pathology because rare immature neurons actively fight to survive damage.",
+          "sentences": [
+            "A Netherlands Institute for Neuroscience study led by Evgenia Salta examined donated brain tissue and found immature neurons persist into old age in all groups studied, including people over 80.",
+            "The key difference in resilient brains wasn't the number of these cells but their behavior: they showed survival- and coping-related activity and lower inflammation and cell-death signals.",
+            "About 30% of older adults with Alzheimer's pathology never develop symptoms, and Salta says understanding this resilience could point to new therapeutic strategies, though she cautions the findings remain hypotheses based on post-mortem tissue."
+          ],
+          "digest": "Around 30% of older adults who develop Alzheimer's-associated brain pathology never experience symptoms. A study led by Evgenia Salta at the Netherlands Institute for Neuroscience examined donated tissue from the Netherlands Brain Bank across healthy individuals, Alzheimer's patients, and 'resilient' people with pathology but no dementia. Researchers focused on immature neurons within the hippocampus. They found immature neurons persist into old age across all groups, but resilient individuals didn't have dramatically more of them — instead, their immature neurons showed different behavior, activating survival and coping programs with lower inflammation and cell-death signals, suggesting they may support surrounding tissue. Salta cautions this is a hypothesis since the tissue was post-mortem. Published in Cell Stem Cell.",
+          "source": "ScienceDaily (Netherlands Institute for Neuroscience) · 3 Jul 2026",
+          "url": "https://www.sciencedaily.com/releases/2026/06/260626125709.htm",
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "Quantum Research",
+      "items": [
+        {
+          "headline": "Vienna physicists have extended magnon quantum information lifetimes nearly a hundredfold, a step toward penny-sized quantum computers.",
+          "sentences": [
+            "Andrii Chumak's international team stretched magnon lifetimes from a few hundred nanoseconds to up to 18 microseconds using ultra-pure yttrium iron garnet spheres cooled to 30 millikelvin.",
+            "The main limit on magnon lifetime turned out to be material purity, not physics, meaning further improvements are achievable through better manufacturing.",
+            "Magnons could serve as quantum memory, low-loss communication channels, and a shared 'quantum bus' linking hundreds of qubits, published in Science Advances."
+          ],
+          "digest": "Magnons, tiny magnetic waves able to carry quantum information within magnetic solids, previously survived only a few hundred nanoseconds. A team led by Andrii Chumak (University of Vienna) with US, German and Ukrainian collaborators extended magnon lifetimes nearly a hundredfold, to up to 18 microseconds, by exciting short-wavelength magnons in ultra-pure yttrium iron garnet spheres cooled to 30 millikelvin. Testing spheres of varying purity revealed lifetime is capped by material quality rather than fundamental physics. At these new lifetimes, magnons rival superconducting qubits and could function as quantum memory, low-loss on-chip communication channels, and a 'quantum bus' linking hundreds of qubits, potentially enabling quantum computers as small as a one-cent coin. Doctoral researcher Rostyslav Serha led the experiments; published in Science Advances.",
+          "source": "ScienceDaily (University of Vienna) · 2 Jul 2026",
+          "url": "https://www.sciencedaily.com/releases/2026/06/260626030431.htm",
+          "recent": true
+        },
+        {
+          "headline": "TU Wien physicists have directly detected quantum entanglement inside a centimeter-sized crystal, far larger than the microscopic particles entanglement is usually observed in.",
+          "sentences": [
+            "The team grew a 'strange metal' crystal of cerium, palladium and silicon and bombarded it with neutrons at the ILL facility in Grenoble.",
+            "Analysis using the quantum Fisher information method revealed collective behavior from at least nine entangled entities that cannot be explained by independent particles.",
+            "Published in Nature Physics, the result bridges solid-state and quantum information physics, showing macroscopic materials can sustain a high degree of entanglement."
+          ],
+          "digest": "TU Wien researchers produced a centimeter-sized crystal of a cerium-palladium-silicon 'strange metal', a material class already known for unusual quantum behavior. PhD student Federico Mazza bombarded the crystal with neutrons at the Institut Laue-Langevin in Grenoble, and the team applied the quantum Fisher information method to the resulting data. The analysis revealed a collective response inconsistent with independent particles, indicating groups of at least nine entangled entities acting together throughout the bulk crystal. This marks the first detection of a high degree of quantum entanglement in an object large enough to hold, rather than confined to isolated microscopic particles. Published in Nature Physics.",
+          "source": "Phys.org · Jun 2026",
+          "url": "https://phys.org/news/2026-06-high-degree-quantum-entanglement-centimeter.html",
+          "recent": true
+        },
+        {
+          "headline": "Physicists have engineered quantum control protocols that make systems evolve as if time were flowing backward.",
+          "sentences": [
+            "Published in Physical Review X, the method uses precisely timed measurement and feedback to reshape a quantum system's arrow of time.",
+            "As proof of concept, the team built a 'measurement engine' that extracts energy from quantum measurements.",
+            "Researchers say the approach could aid quantum computers, quantum batteries, and state preparation in superconducting qubit systems."
+          ],
+          "digest": "A physics team designed quantum control protocols, published in Physical Review X, that generate system trajectories more consistent with a reversed arrow of time than a forward-flowing one. The method relies on measurement and feedback: knowing a quantum system's initial state and a measurement's outcome allows researchers to effectively reverse its evolution. The team demonstrated a 'measurement engine' that extracts energy directly from quantum measurements as a practical application. Stated future uses include more powerful quantum computers, quantum batteries, better quantum state preparation, and possible implementation on superconducting qubit hardware.",
+          "source": "ScienceDaily · 25 Jun 2026",
+          "url": "https://www.sciencedaily.com/releases/2026/06/260625014802.htm",
+          "recent": true
+        },
+        {
+          "headline": "IQM Quantum Computers has become the first publicly traded European quantum computing company after merging with a US SPAC.",
+          "sentences": [
+            "IQM began trading on Nasdaq as IQMX on 2 July 2026, following its merger with Real Asset Acquisition Corp.",
+            "The deal injects roughly $233.5 million into the company to accelerate hardware development and global expansion."
+          ],
+          "digest": "Finnish/German quantum computing hardware maker IQM Quantum Computers merged with Real Asset Acquisition Corp, a special-purpose acquisition company, becoming the first publicly traded European quantum computing company, trading on Nasdaq under ticker IQMX from 2 July 2026. The transaction injects approximately $233.5 million in capital, which IQM says will accelerate hardware development and global expansion.",
+          "source": "The Quantum Insider · Jul 2026",
+          "url": "https://thequantuminsider.com/",
+          "recent": true
+        },
+        {
+          "headline": "A fault-tolerant quantum computing symposium focused on natural-sciences applications is convening this week in Germany.",
+          "sentences": [
+            "The FTQC4NSc symposium runs 6-8 July 2026 at the experimenta Science Center in Heilbronn, bringing together researchers on fault-tolerant quantum systems and quantum algorithms for materials science and quantum chemistry."
+          ],
+          "digest": "The Fault-Tolerant Quantum Computing for Natural Sciences (FTQC4NSc) symposium is being held 6-8 July 2026 at the experimenta Science Center in Heilbronn, Germany, convening researchers to discuss advances in fault-tolerant quantum systems and quantum algorithms applied to materials science and quantum chemistry.",
+          "source": "Quantum Computing Report · Jul 2026",
+          "url": "https://quantumcomputingreport.com/conferences/",
+          "ahead": true,
+          "recent": true
+        }
+      ]
+    },
+    {
+      "label": "The Feed · Social Pulse",
+      "items": [
+        {
+          "headline": "Today marks exactly one year since KZN police commissioner Nhlanhla Mkhwanazi's explosive briefing alleging criminal infiltration of SAPS, a claim that has since triggered dozens of arrests and several killings.",
+          "sentences": [
+            "Mkhwanazi's 6 July 2025 briefing implicated then-police minister Senzo Mchunu and deputy commissioner Shadrack Sibiya in colluding with the Vusimuzi 'Cat' Matlala criminal network, spawning the Madlanga Commission.",
+            "Since then, 14 people have been referred for criminal investigation, senior SAPS officers have been arrested for helping Matlala secure a police tender, two witnesses have been shot (one fatally), and Matlala himself was subpoenaed to testify on 7 July after a magistrate rejected his 8-year plea deal in favour of 12 years' imprisonment.",
+            "The anniversary is prompting fresh public reckoning with how deep the scandal has spread through South African policing and municipal government."
+          ],
+          "digest": "One year after KZN police commissioner Lt-Gen Nhlanhla Mkhwanazi's 6 July 2025 media briefing alleging senior police collusion with organised crime, the resulting Madlanga Commission has produced sweeping fallout: Mchunu and Sibiya suspended; a parliamentary ad hoc committee investigation; witness Brown Mogotsi surviving a staged assassination attempt; several Ekurhuleni officials suspended or arrested over a fraudulent tender; witness Marius van der Merwe shot dead in December 2025; 14 people referred for criminal prosecution by January 2026; 12 senior SAPS officers arrested in March for helping Matlala secure a SAPS tender; crime intelligence boss Feroz Khan and the Hawks' Ebrahim Kadwa arrested in May for corruption; Khan surviving a 28 June shooting days before a commission appearance; KZN Hawks head Lesetja Senona resigning 26 June over a 2021 cocaine theft probe. On 1 July 2026 a magistrate rejected Matlala's 8-year plea deal, proposing 12 years instead; Matlala has been subpoenaed to testify before the commission on 7 July.",
+          "source": "TimesLIVE · 6 Jul 2026",
+          "url": "https://www.timeslive.co.za/news/south-africa/2026-07-06-mkhwanazis-july-6-media-briefing-a-year-on/",
+          "recent": true
+        },
+        {
+          "headline": "Cape Town's dam levels have climbed to roughly 76%, easing water-crisis anxiety after a rare rainfall event, but the city says it must still hit 80% by November to avoid restrictions.",
+          "sentences": [
+            "Combined dam storage reached 75.9% by 1 July, with three of six dams above 80% and Wemmershoek at 100%, following a rare rainfall event in May that added 20 percentage points in a single week.",
+            "City officials are urging continued water-saving as the November Annual Operating Analysis deadline for 80% storage approaches, even as the city is 'nearing the mark rapidly' this early in the season."
+          ],
+          "digest": "Cape Town's combined dam system stood at 75.9% capacity on 1 July 2026, with Berg River at 85.5%, Steenbras Upper at 86.5%, Riviersonderend at 75.9%, Voelvlei at 57.7% and Wemmershoek at 100%. A rare rainfall event in May 2026 boosted levels by 20.7 percentage points in a single week, pushing overall storage to 70.8% at the time. The City of Cape Town requires 80%-plus storage by its November 2026 Annual Operating Analysis to avoid reinstating water restrictions, and officials say the metro is approaching that threshold quickly given it is still only July.",
+          "source": "EWN / CapeTownDamLevels · 1 Jul 2026",
+          "url": "https://capetowndamlevels.co.za/",
+          "recent": true
+        },
+        {
+          "headline": "Seven suspects accused of running a multi-province bus extortion syndicate that attacked long-distance coach operators have been denied bail in Cape Town.",
+          "sentences": [
+            "The seven face 156 charges including racketeering, extortion, kidnapping and money laundering, linked to over 220 attacks on buses, drivers and passengers since 2021 under police investigation 'Project Tsitsikama'.",
+            "Prosecutors allege the group, tied to taxi associations including Cata, Codeta and UNCEDO, extorted protection fees from operators like Intercape, Greyhound and Eagle Liner; the magistrate cited witness-intimidation risk in refusing bail."
+          ],
+          "digest": "Seven suspects were denied bail in Cape Town over an alleged bus extortion syndicate, facing 156 charges including racketeering, extortion, attempted extortion, intimidation, money laundering, kidnapping, interference with essential infrastructure and Prevention of Organised Crime Act violations. Prosecutors allege the enterprise involved taxi owners and members from associations including Cata, Codeta, UNCEDO and the Natal Spruit Taxi Association, who extorted protection fees from long-distance bus operators (Intercape, Eagle Liner, Greyhound) to control shared routes. The case stems from police investigation 'Project Tsitsikama', tied to over 220 attacks on buses, drivers and passengers since 2021. Magistrate Reaz Khan denied bail, citing a likelihood the accused would intimidate witnesses. The suspects were arrested in Cape Town, Mpumalanga and the Eastern Cape in March 2026.",
+          "source": "IOL · 9 Jun 2026",
+          "url": "https://iol.co.za/news/crime-and-courts/2026-06-09-bail-denied-for-suspects-linked-to-multi-province-long-distance-bus-extortion-mafia/",
+          "recent": true
+        },
+        {
+          "headline": "Anthropic's new Claude Sonnet 5 model is dominating AI-industry chatter as developers report it completing complex, multi-step tasks end-to-end.",
+          "sentences": [
+            "Launched 30 June as the default model for all Free and Pro users, Sonnet 5 offers near-Opus 4.8 performance at introductory pricing of $2/$10 per million input/output tokens through 31 August.",
+            "Testers highlight its ability to finish agentic jobs — like updating Salesforce records and emailing enterprise contacts — without stopping short, undercutting rival pricing from OpenAI's GPT-5.5 and Google's Gemini 3.1 Pro.",
+            "The launch is being read as a shift in AI competition from raw capability toward efficiency and reliability in running autonomous agents."
+          ],
+          "digest": "Anthropic launched Claude Sonnet 5 on 30 June 2026 as the default model for all Free and Pro Claude users, also available to Max, Team and Enterprise tiers. Introductory pricing is $2 per million input tokens and $10 per million output tokens through 31 August 2026, rising to $3/$15 after. Performance is described as close to Opus 4.8 but cheaper than OpenAI's GPT-5.5 and Google's Gemini 3.1 Pro. A Zapier engineer reported handing Sonnet 5 a two-part task (updating Salesforce account tiers, emailing enterprise contacts) that it completed end-to-end; testers say it self-checks output without being asked. Commentary frames the launch as AI competition shifting from raw intelligence toward efficiency and stability for running autonomous agents.",
+          "source": "TechCrunch · 30 Jun 2026",
+          "url": "https://techcrunch.com/2026/06/30/anthropic-launches-claude-sonnet-5-as-a-cheaper-way-to-run-agents/",
+          "recent": true
+        },
+        {
+          "headline": "Security researchers scanning thousands of 'vibe-coded' apps built with AI tools have found widespread exposed credentials and vulnerabilities, fueling a growing backlash against prompt-only development.",
+          "sentences": [
+            "Wiz scanned 5,600 publicly deployed vibe-coded apps and found over 2,000 high-impact vulnerabilities and 400 exposed secrets including API keys, while Georgia Tech tracked 35 new AI-code-caused CVEs in March alone, up from six in January.",
+            "High-profile incidents include Lovable — a $6.6 billion vibe-coding platform used by 8 million people — leaving projects' source code and AI chat histories publicly readable for nearly 11 weeks, and the Quittr habit-tracking app exposing 39,000-plus users' data via an open Firebase database despite hitting $1 million in revenue within 10 days of launch.",
+            "The controversy has become a widely cited cautionary tale in tech circles about shipping AI-generated code without rigorous security review."
+          ],
+          "digest": "Security researchers are documenting a widening security gap in AI-generated 'vibe-coded' software. Wiz scanned 5,600 publicly deployed vibe-coded apps and found more than 2,000 high-impact vulnerabilities and 400-plus exposed secrets, including API keys and credentials. Georgia Tech's Vibe Security Radar tracked 35 new CVE entries directly caused by AI-generated code in March 2026 alone, up from six in January. Lovable, a $6.6 billion vibe-coding platform with roughly 8 million users, left public projects' source code and AI chat histories readable by any logged-in user for nearly 11 weeks. Quittr, a habit-tracking app built with AI coding tools that hit $1 million revenue within 10 days of launch, was found to have a publicly readable Firebase database affecting over 39,000 users. Developer Matt Schlicht's Moltbook, an AI social network built entirely via AI coding tools, also had critical vulnerabilities exposing user credentials discovered within weeks of launch.",
+          "source": "The Hacker News · May 2026",
+          "url": "https://thehackernews.com/2026/05/what-2000-exposed-vibe-coded-apps.html",
+          "recent": true
+        },
+        {
+          "headline": "A landmark six-country trial has confirmed the four-day work week cuts burnout and turnover without hurting revenue, adding momentum to HR's push for shorter weeks.",
+          "sentences": [
+            "The Boston College-led study of 2,896 employees across 141 companies in Australia, Canada, Ireland, New Zealand, the UK and US found lower burnout, higher job satisfaction and better mental and physical health after a six-month trial with no pay cuts.",
+            "UK pilot data showed revenue rose 1.4% on average while staff turnover dropped 57%, and roughly 90% of participating companies chose to continue the model afterward.",
+            "A parallel Australian trial found no company reported a productivity drop, with six of 15 businesses reporting productivity gains — evidence HR commentators say strengthens 2026 predictions that AI-driven productivity gains will accelerate four-day-week adoption."
+          ],
+          "digest": "The largest controlled four-day work week study ever conducted, led by Boston College sociologists, tracked 2,896 employees across 141 companies in Australia, Canada, Ireland, New Zealand, the UK and US through a six-month trial of reduced hours with no pay reduction. Results: lower burnout, higher job satisfaction, improved mental and physical health, and reduced stress. UK pilot data showed company revenue rose 1.4% on average while staff turnover fell 57% during the trial; about 90% of participating companies chose to continue afterward. A 2026 Australian trial of 15 businesses found no productivity drops, with six reporting gains. HR trend pieces link this evidence to predictions that AI-driven productivity gains will help more companies experiment with four-day weeks and shorter days in 2026, alongside other major HR trends: AI-integrated recruiting, employee experience as a top CHRO priority, and continued skills-based hiring.",
+          "source": "SUCCESS / Nature Human Behaviour · 2026",
+          "url": "https://www.success.com/4-day-work-week-research-2026",
+          "recent": true
+        },
+        {
+          "headline": "Two more US lawsuits are testing whether AI hiring and psychometric-screening tools illegally discriminate against older and protected-class job applicants.",
+          "sentences": [
+            "A federal judge in early March allowed age-discrimination claims to proceed against Workday, alleging its AI candidate-screening tools disproportionately filtered out older applicants.",
+            "A January class action against Eightfold AI alleges its hiring platform acted as an unregistered consumer reporting agency, compiling applicant data without proper disclosure or consent under the Fair Credit Reporting Act.",
+            "The cases arrive as a LinkedIn survey finds 93% of recruiters plan to expand AI use in 2026 and two-thirds plan more AI-driven pre-screening interviews, intensifying debate over psychometric and algorithmic hiring bias."
+          ],
+          "digest": "Multiple 2026 US lawsuits are challenging AI-driven hiring assessment tools. In January, applicants filed a class action against Eightfold AI Inc., alleging its AI hiring platform functioned as an unregistered consumer reporting agency under the Fair Credit Reporting Act, compiling and using personal applicant data without adequate disclosure or consent. Separately, a federal lawsuit against Workday alleges its AI-powered candidate screening tools disproportionately overlooked older applicants and other protected groups; in early March 2026 a federal judge allowed the age-discrimination claims under the Age Discrimination in Employment Act to proceed. Underlying research found leading LLMs systematically scored female candidates' resumes higher than male candidates' regardless of race, while scoring Black male candidates lower than white male candidates. A LinkedIn study found 93% of recruiters plan to increase AI use in 2026, with 66% planning more AI-driven pre-screening interviews, intensifying scrutiny of algorithmic and psychometric hiring bias.",
+          "source": "HR Brew / Ogletree · Apr 2026",
+          "url": "https://www.hr-brew.com/stories/2026/04/02/well-ai-still-hasn-t-solved-bias-in-hiring",
+          "recent": true
+        },
+        {
+          "headline": "Johannesburg residents are being told how to survive prolonged water outages as Johannesburg Water admits its aging network is buckling under demand and years of under-investment.",
+          "sentences": [
+            "A stalled infrastructure project has left more than 30 contracted pipeline workers unpaid for over a month after cash-flow problems halted work in Parkwood.",
+            "The Auditor-General found Johannesburg Water increasingly relies on emergency repairs rather than proactive maintenance, with a R26.61 billion infrastructure renewal backlog and a fifth of its assets nearing end of life."
+          ],
+          "digest": "Johannesburg Water has acknowledged its aging infrastructure, growing demand and years of under-investment have left the network under increasing strain, prompting local media to publish guidance on surviving prolonged water outages. A Johannesburg Water pipeline project in Parkwood stalled after cash-flow constraints, leaving more than 30 contracted workers unpaid for over a month. The Auditor-General found the utility has failed to proactively maintain infrastructure, increasingly relying on emergency repairs after pipes burst, with an infrastructure renewal backlog of R26.61 billion and one in five assets having less than 10 years of useful life left. Outages continue in western Johannesburg and parts of Midrand, forcing reliance on water tankers and sparking community protests in Coronationville, Westbury and Claremont.",
+          "source": "IOL / Sowetan · 4 Jul 2026",
+          "url": "https://iol.co.za/business/2026-07-04-how-to-survive-johannesburgs-next-water-outage-without-panic-buying/",
+          "recent": true
+        }
+      ]
+    }
+  ]
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+   DO NOT EDIT BELOW — rendering logic that produces the layout.
+   ════════════════════════════════════════════════════════════════════════ */
+(function () {
+  const FILTERS = [["all","All"],["breaking","Breaking"],["recent","Recent"],["upcoming","Upcoming"]];
+  const MAX_SENT = Math.max(1, ...DIGEST.sections.flatMap(s => s.items.map(it => (it.sentences || []).length)));
+  const MAX_DEPTH = MAX_SENT + 1; // top notch = full digest
+  const MAX_COUNT = Math.max(1, ...DIGEST.sections.map(s => s.items.length));
+  const PREFS_KEY = "tbr-prefs-v3";
+
+  const defaults = { d: 1, n: 4 };
+  let prefs;
+  try { prefs = JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { prefs = {}; }
+  prefs.g = Object.assign({}, defaults, prefs.g || {});
+  prefs.desks = prefs.desks || {};
+  function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function deskPref(label) {
+    const o = prefs.desks[label] || {};
+    return {
+      d: clamp(o.d != null ? o.d : prefs.g.d, 1, MAX_DEPTH),
+      n: clamp(o.n != null ? o.n : prefs.g.n, 1, MAX_COUNT)
+    };
+  }
+
+  const state = { filter: "all", openKey: null };
+
+  const esc = (s) => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const matches = (it) => {
+    switch (state.filter) {
+      case "breaking": return !!it.breaking;
+      case "recent":   return !!it.recent;
+      case "upcoming": return !!it.ahead;
+      default:         return true;
+    }
+  };
+
+  function stepper(kind, text, canDec, canInc, deskIdx) {
+    const at = deskIdx == null ? "data-gact" : "data-dact";
+    const dk = deskIdx == null ? "" : ' data-desk="' + deskIdx + '"';
+    return '<span class="stepper">' +
+      '<button ' + at + '="' + kind + '-"' + dk + (canDec ? "" : " disabled") + '>−</button>' +
+      '<span class="val">' + text + "</span>" +
+      '<button ' + at + '="' + kind + '+"' + dk + (canInc ? "" : " disabled") + '>+</button>' +
+      "</span>";
+  }
+  const depthLabel = (d, top) => d >= top ? "full" : d + (d === 1 ? " line" : " lines");
+
+  function itemHTML(it, key, depth, deskTop) {
+    let h = "";
+    if (it.breaking) h += '<span class="tag breaking">Breaking</span>';
+    if (it.ahead)    h += '<span class="tag ahead">Ahead</span>';
+    h += '<a class="headline" href="#" data-key="' + key + '">' + esc(it.headline) + "</a>";
+    const sents = it.sentences || [];
+    const text = depth >= deskTop ? (it.digest || sents.join(" ")) : sents.slice(0, depth).join(" ");
+    if (text) h += " <span>" + esc(text) + "</span> ";
+    else h += " ";
+    if (it.lean)     h += '<span class="lean">' + esc(it.lean) + "</span>";
+    h += '<span class="src">(' + esc(it.source) + ") </span>";
+    return h;
+  }
+
+  function detailHTML(it) {
+    const text = it.digest || (it.sentences || []).join(" ");
+    return '<div class="detail">' +
+      '<button class="close" data-close="1">Close ✕</button>' +
+      '<div class="kicker">The full digest — every fact and stance, no fluff</div>' +
+      '<div class="row">' +
+        '<div class="body-wrap">' +
+          "<h3>" + esc(it.headline) + "</h3>" +
+          "<p>" + esc(text) + "</p>" +
+          '<div class="src-line">' + esc(it.source) + "</div>" +
+          '<div class="detail-actions">' +
+            (it.url ? '<a class="read-link" href="' + esc(it.url) + '" target="_blank" rel="noopener">Read at source ↗</a>' : "") +
+          "</div>" +
+        "</div>" +
+      "</div></div>";
+  }
+
+  function render() {
+    document.getElementById("mast-eyebrow").textContent = DIGEST.edition.compiledFor;
+    document.getElementById("mast-tagline").textContent = DIGEST.edition.tagline;
+    document.title = "The Buckingham Review — " + DIGEST.edition.date;
+
+    document.getElementById("folio").innerHTML =
+      "<span>" + esc(DIGEST.edition.date) + "</span>" +
+      '<span class="mid">Dial detail &amp; stories per desk · top notch = full digest · click a headline to pull it out</span>' +
+      "<span>" + esc(DIGEST.edition.number) + "</span>";
+
+    document.getElementById("chips").innerHTML = FILTERS.map(([k, label]) =>
+      '<button class="chip' + (state.filter === k ? " active" : "") + '" data-filter="' + k + '">' + label + "</button>"
+    ).join("");
+
+    document.getElementById("global-ctl").innerHTML =
+      '<span class="ctl-label">Whole paper</span>' +
+      stepper("d", depthLabel(prefs.g.d, MAX_DEPTH), prefs.g.d > 1, prefs.g.d < MAX_DEPTH, null) +
+      stepper("n", prefs.g.n + (prefs.g.n === 1 ? " story" : " stories"), prefs.g.n > 1, prefs.g.n < MAX_COUNT, null);
+
+    let html = "";
+    DIGEST.sections.forEach((sec, si) => {
+      const filtered = sec.items.map((it, ii) => ({ it, key: si + "_" + ii })).filter((x) => matches(x.it));
+      if (!filtered.length) return;
+      const p = deskPref(sec.label);
+      const deskSent = Math.max(1, ...sec.items.map(it => (it.sentences || []).length));
+      const deskTop = deskSent + 1;
+      const dEff = Math.min(p.d, deskTop);
+      const nEff = Math.min(p.n, filtered.length);
+      const shown = filtered.slice(0, nEff);
+      const openHere = shown.find((x) => x.key === state.openKey);
+
+      html += '<section class="desk"><div class="desk-head"><span class="label">' + esc(sec.label) + "</span>" +
+        '<span class="right">' +
+          stepper("d", depthLabel(dEff, deskTop), dEff > 1, dEff < deskTop, si) +
+          stepper("n", nEff + " of " + filtered.length, nEff > 1, nEff < filtered.length, si) +
+        "</span></div>";
+
+      html += '<p class="prose">';
+      shown.forEach((x) => { html += itemHTML(x.it, x.key, dEff, deskTop); });
+      html += "</p>";
+
+      if (openHere) html += detailHTML(openHere.it);
+      html += "</section>";
+    });
+
+    html += '<div class="endmark">End of edition · The Buckingham Review</div>';
+    document.getElementById("main").innerHTML = html;
+  }
+
+  function applyAct(act, deskIdx) {
+    const kind = act[0], dir = act[1] === "+" ? 1 : -1;
+    if (deskIdx == null) {
+      if (kind === "d") prefs.g.d = clamp(prefs.g.d + dir, 1, MAX_DEPTH);
+      else prefs.g.n = clamp(prefs.g.n + dir, 1, MAX_COUNT);
+      Object.keys(prefs.desks).forEach((label) => { delete prefs.desks[label][kind]; });
+    } else {
+      const sec = DIGEST.sections[deskIdx];
+      const p = deskPref(sec.label);
+      const deskSent = Math.max(1, ...sec.items.map(it => (it.sentences || []).length));
+      const o = prefs.desks[sec.label] = prefs.desks[sec.label] || {};
+      if (kind === "d") o.d = clamp(Math.min(p.d, deskSent + 1) + dir, 1, deskSent + 1);
+      else o.n = clamp(p.n + dir, 1, MAX_COUNT);
+    }
+    savePrefs();
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const filterBtn = e.target.closest("[data-filter]");
+    if (filterBtn) { state.filter = filterBtn.getAttribute("data-filter"); render(); return; }
+    const g = e.target.closest("[data-gact]");
+    if (g) { applyAct(g.getAttribute("data-gact"), null); return; }
+    const d = e.target.closest("[data-dact]");
+    if (d) { applyAct(d.getAttribute("data-dact"), parseInt(d.getAttribute("data-desk"), 10)); return; }
+    const headline = e.target.closest(".headline");
+    if (headline) { e.preventDefault(); const k = headline.getAttribute("data-key"); state.openKey = state.openKey === k ? null : k; render(); return; }
+    if (e.target.closest("[data-close]")) { state.openKey = null; render(); return; }
+  });
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    prefs = { g: Object.assign({}, defaults), desks: {} };
+    savePrefs();
+    render();
+  });
+  var _st=document.getElementById("status");
+  function setStatus(t){ if(_st){ _st.textContent=t; if(t) setTimeout(function(){ if(_st.textContent===t) _st.textContent=""; },7000);} }
+  document.getElementById("refreshBtn").addEventListener("click", function(){ setStatus("Reloading the latest filed edition…"); location.reload(); });
+  document.getElementById("fileBtn").addEventListener("click", function(){
+    setStatus("Fetching today's edition — running each desk's searches and writing each story and its full digest. This takes a minute; hit Refresh when it's done.");
+    try {
+      if (window.cowork && typeof window.cowork.runScheduledTask === "function") { window.cowork.runScheduledTask("buckingham-designed-refresh"); }
+      else { setStatus("Live fetch runs via the task 'buckingham-designed-refresh' — open this in the Claude app so the button can trigger it, or it refreshes automatically each morning."); }
+    } catch(e){ setStatus("Couldn't trigger the fetch here; it still runs automatically each morning."); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
